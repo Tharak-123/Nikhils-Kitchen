@@ -9,6 +9,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import DeliveryPortal from "@/pages/DeliveryPortal";
 import { SignInPage, SignUpPage } from "@/pages/AuthPages";
 import { Button } from "@/components/ui/button";
+import { HiluxScrollProvider } from "@/components/HiluxMobileKitchen";
 import NavigationHeader from "@/components/NavigationHeader";
 import SplashScreen from "@/components/SplashScreen";
 import { useRealtimeSync } from "@/lib/useRealtimeSync";
@@ -35,7 +36,7 @@ export default function App() {
   const location = useLocation();
 
   return (
-    <>
+    <HiluxScrollProvider>
       <SplashScreen />
       <AnimatePresence mode="wait">
         <motion.div
@@ -58,6 +59,6 @@ export default function App() {
           </Routes>
         </motion.div>
       </AnimatePresence>
-    </>
+    </HiluxScrollProvider>
   );
 }

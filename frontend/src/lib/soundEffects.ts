@@ -116,6 +116,45 @@ export function playAdminConfirmBeep(): void {
   playTone(932.33, 0.22, 0.11, "sine", 0.15);
 }
 
+/** Playful Hilux Mobile Kitchen engine rev + tiny twin kitchen horn chime (respects mute setting). */
+export function playHiluxDriveSound(direction: "down" | "up"): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    // Soft low-passed engine rumble sweeping up smoothly
+    const engOsc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const engGain = ctx.createGain();
+
+    engOsc.type = "sawtooth";
+    engOsc.frequency.setValueAtTime(direction === "down" ? 68 : 76, now);
+    engOsc.frequency.exponentialRampToValueAtTime(142, now + 0.42);
+    engOsc.frequency.exponentialRampToValueAtTime(92, now + 1.15);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.linearRampToValueAtTime(420, now + 0.45);
+    filter.frequency.linearRampToValueAtTime(200, now + 1.15);
+
+    engGain.gain.setValueAtTime(0.0001, now);
+    engGain.gain.exponentialRampToValueAtTime(0.09, now + 0.12);
+    engGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+
+    engOsc.connect(filter);
+    filter.connect(engGain);
+    engGain.connect(ctx.destination);
+    engOsc.start(now);
+    engOsc.stop(now + 1.28);
+
+    // Friendly twin horn / kitchen bell beep-beep
+    playTone(direction === "down" ? 587.33 : 659.25, 0.09, 0.06, "triangle", 0.12);
+    playTone(direction === "down" ? 783.99 : 880.0, 0.12, 0.18, "triangle", 0.13);
+  } catch {
+    // ignore Web Audio block prior to user gesture
+  }
+}
+
 export function useSoundMuted(): [boolean, () => void] {
   const [muted, setMuted] = useState<boolean>(readMuted);
 

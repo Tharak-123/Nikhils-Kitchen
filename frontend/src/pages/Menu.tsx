@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import AnimatedPrice from "@/components/AnimatedPrice";
 import ComboTrayBuilder from "@/components/ComboTrayBuilder";
 import DishBottomSheet from "@/components/DishBottomSheet";
+import Footer from "@/components/Footer";
 import LiveActivityPill from "@/components/LiveActivityPill";
 import NavigationHeader from "@/components/NavigationHeader";
 import RewardsSection from "@/components/RewardsSection";
@@ -203,6 +204,8 @@ export default function Menu() {
           </Button>
         </motion.div>
       )}
+
+      <Footer settings={settings} />
 
       <DishBottomSheet item={selectedDish} onClose={() => setSelectedDish(null)} />
     </div>

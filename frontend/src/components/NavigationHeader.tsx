@@ -23,6 +23,7 @@ import { AppShow, AppSignInButton, AppUserButton, useAppAuth } from "@/component
 import AnimatedPrice from "@/components/AnimatedPrice";
 import BrandLogo from "@/components/BrandLogo";
 import CartDrawer from "@/components/CartDrawer";
+import { useHiluxScroll } from "@/components/HiluxMobileKitchen";
 import { useCart } from "@/components/CartContext";
 import { apiGet } from "@/lib/api";
 import {
@@ -64,6 +65,7 @@ export default function NavigationHeader() {
   const [soundMuted, toggleSoundMuted] = useSoundMuted();
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isDriving, triggerDrive } = useHiluxScroll();
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -76,16 +78,26 @@ export default function NavigationHeader() {
   return (
     <header className="ios-glass sticky top-0 z-50 border-b border-border/70">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2.5 px-4 sm:px-6">
-        {/* Brand */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5" data-testid="nav-brand-link">
-          <BrandLogo className="size-10 rounded-xl border border-primary/40 shadow-lg shadow-primary/20" />
-          <span className="hidden flex-col leading-none sm:flex">
+        {/* Brand — clicking logo triggers the Mobile Kitchen Hilux drive down to footer */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          <button
+            type="button"
+            disabled={isDriving}
+            onClick={() => triggerDrive("down")}
+            data-testid="header-hilux-logo-btn"
+            title="Tap to drive the Mobile Kitchen Hilux down!"
+            aria-label="Scroll to bottom with Nikhil's Mobile Cloud Kitchen Hilux"
+            className="cursor-pointer rounded-xl transition-transform hover:scale-105 active:scale-95 disabled:opacity-80"
+          >
+            <BrandLogo className="size-10 rounded-xl border border-primary/40 shadow-lg shadow-primary/20" />
+          </button>
+          <Link to="/" className="hidden flex-col leading-none sm:flex" data-testid="nav-brand-link">
             <span className="font-heading text-sm font-bold tracking-tight text-foreground">{BRAND_NAME}</span>
             <span className="text-[10px] text-muted-foreground">
               {BRAND_TAGLINE} · Catering {settings?.support_phone || SUPPORT_PHONE_DISPLAY}
             </span>
-          </span>
-        </Link>
+          </Link>
+        </div>
 
         {/* Kitchen status pill */}
         {settings && (
