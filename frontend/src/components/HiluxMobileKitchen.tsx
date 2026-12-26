@@ -74,9 +74,9 @@ export function HiluxScrollProvider({ children }: { children: ReactNode }) {
 
     isDrivingRef.current = true;
     hapticTap(14);
-    playHiluxDriveSound(direction);
+    const durationMs = 4200; // Relaxed 4.2s cruise so customers experience the ride & engine sound
+    playHiluxDriveSound(direction, durationMs / 1000);
 
-    const durationMs = 1550;
     const startTime = performance.now();
     setDriveState({ active: true, direction, progress: 0 });
 
@@ -106,20 +106,21 @@ export function HiluxScrollProvider({ children }: { children: ReactNode }) {
   // Compute GPU transform for current viewport position
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const startTop = 58;
-  const endTop = Math.max(startTop + 120, vh - 190);
+  const endTop = Math.max(startTop + 120, vh - 216);
   const travelY =
     driveState.direction === "down"
       ? startTop + (endTop - startTop) * driveState.progress
       : endTop - (endTop - startTop) * driveState.progress;
 
-  // Gentle suspension / wheel wobble synchronized to progress
-  const wobbleX = Math.sin(driveState.progress * Math.PI * 18) * 1.8;
-  const suspensionScale = 1 + Math.sin(driveState.progress * Math.PI * 14) * 0.015;
+  // Smooth engine vibration + realistic highway suspension float synchronized to progress
+  const cruising = driveState.progress > 0.08 && driveState.progress < 0.9;
+  const wobbleX = Math.sin(driveState.progress * Math.PI * 30) * (cruising ? 2.2 : 0.8);
+  const suspensionScale = 1 + Math.sin(driveState.progress * Math.PI * 22) * 0.018;
   const opacity =
-    driveState.progress < 0.08
-      ? driveState.progress / 0.08
-      : driveState.progress > 0.88
-        ? Math.max(0, (1 - driveState.progress) / 0.12)
+    driveState.progress < 0.06
+      ? driveState.progress / 0.06
+      : driveState.progress > 0.9
+        ? Math.max(0, (1 - driveState.progress) / 0.1)
         : 1;
 
   const isUp = driveState.direction === "up";
@@ -148,19 +149,27 @@ export function HiluxScrollProvider({ children }: { children: ReactNode }) {
               }}
               className="relative flex flex-col items-center"
             >
+              {/* Subtle highway wind lines when cruising at full pace */}
+              {cruising && (
+                <div className="pointer-events-none absolute -inset-x-4 inset-y-4 flex justify-between opacity-45">
+                  <span className="h-14 w-0.5 animate-pulse rounded-full bg-gradient-to-b from-transparent via-amber-300 to-transparent" />
+                  <span className="mt-10 h-16 w-0.5 animate-pulse rounded-full bg-gradient-to-b from-transparent via-white to-transparent" />
+                </div>
+              )}
+
               {/* Trailing kitchen steam & exhaust puffs behind cargo bed */}
-              <div className="pointer-events-none -mb-3 flex gap-2 opacity-90">
-                <span className="size-3 animate-ping rounded-full bg-white/60 blur-[2px]" />
-                <span className="size-4 animate-pulse rounded-full bg-orange-300/60 blur-[3px]" />
-                <span className="size-2.5 animate-ping rounded-full bg-zinc-200/50 blur-[2px]" />
+              <div className="pointer-events-none -mb-3 flex gap-2 opacity-95">
+                <span className="size-3.5 animate-ping rounded-full bg-white/70 blur-[2px]" />
+                <span className="size-5 animate-pulse rounded-full bg-orange-300/65 blur-[3px]" />
+                <span className="size-3 animate-ping rounded-full bg-zinc-200/60 blur-[2px]" />
               </div>
 
               {/* Crimson Toyota Hilux Double-Cab Mobile Cloud Kitchen SVG (facing downward) */}
               <svg
-                width="98"
-                height="182"
+                width="110"
+                height="208"
                 viewBox="0 0 110 210"
-                className="drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)]"
+                className="drop-shadow-[0_16px_28px_rgba(0,0,0,0.72)]"
               >
                 <defs>
                   <linearGradient id="hiluxBodyGrad" x1="0" y1="0" x2="1" y2="1">
