@@ -78,7 +78,7 @@ export default function NavigationHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2.5 px-4 sm:px-6">
         {/* Brand */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5" data-testid="nav-brand-link">
-          <BrandLogo className="size-9 rounded-full border border-primary/40 shadow-lg shadow-primary/20" />
+          <BrandLogo className="size-10 rounded-xl border border-primary/40 shadow-lg shadow-primary/20" />
           <span className="hidden flex-col leading-none sm:flex">
             <span className="font-heading text-sm font-bold tracking-tight text-foreground">{BRAND_NAME}</span>
             <span className="text-[10px] text-muted-foreground">

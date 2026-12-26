@@ -41,7 +41,7 @@ export default function SplashScreen() {
             transition={{ type: "spring", stiffness: 260, damping: 20 }}
             className="flex flex-col items-center gap-3"
           >
-            <BrandLogo className="size-24 rounded-full border-2 border-[#DC2626]/60 shadow-2xl shadow-[#DC2626]/40" />
+            <BrandLogo className="size-28 rounded-2xl border-2 border-[#DC2626]/60 shadow-2xl shadow-[#DC2626]/40" />
             <h1 className="font-heading text-2xl font-black tracking-tight text-white">{BRAND_NAME}</h1>
             <p className="font-mono text-xs uppercase tracking-[0.28em] text-[#FB923C]">
               {BRAND_TAGLINE}
