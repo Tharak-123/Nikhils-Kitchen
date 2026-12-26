@@ -49,7 +49,10 @@ class OrderCreate(BaseModel):
     customer_phone: str = Field(min_length=10, max_length=15)
     address: str = Field(min_length=10, max_length=500)
     note: str = Field(default="", max_length=500)
-    payment_method: Literal["cod", "upi"] = "cod"
+    payment_method: Literal["upi"] = "upi"
+    payment_app: Literal["paytm", "gpay", "phonepe", "upi"] = "upi"
+    utr: str = Field(min_length=6, max_length=40)
+    coupon_code: Optional[str] = Field(default=None, max_length=32)
 
 
 class Order(BaseModel):
@@ -62,13 +65,21 @@ class Order(BaseModel):
     note: str = ""
     items: List[OrderItem]
     subtotal: float
+    discount: float = 0.0
     delivery_fee: float
     total: float
-    payment_method: str = "cod"
+    coupon_code: Optional[str] = None
+    loyalty_reward_unlocked: Optional[str] = None
+    order_sequence_for_user: int = 1
+    payment_method: str = "upi"
+    payment_app: str = "upi"
+    utr: str = ""
     payment_status: str = "pending"
     status: str = "placed"
     partner_id: Optional[str] = None
     partner_name: Optional[str] = None
+    partner_phone: Optional[str] = None
+    live_location_url: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -81,8 +92,36 @@ class OrderAssignIn(BaseModel):
     partner_id: str
 
 
+class OrderTrackingIn(BaseModel):
+    partner_name: Optional[str] = Field(default=None, max_length=120)
+    partner_phone: Optional[str] = Field(default=None, max_length=20)
+    live_location_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class OrderPaymentIn(BaseModel):
+    payment_status: Literal["pending", "paid"]
+
+
 class OrderStats(BaseModel):
     orders_today: int = 0
     revenue_today: float = 0
     pending_count: int = 0
     active_deliveries: int = 0
+
+
+class VoucherOut(BaseModel):
+    id: str
+    code: str
+    title: str
+    description: str
+    discount_amount: float
+    min_order: float
+    used: bool = False
+    created_at: datetime
+
+
+class LoyaltySummary(BaseModel):
+    completed_orders: int = 0
+    cycle_progress: int = 0
+    next_is_sixth: bool = False
+    vouchers: List[VoucherOut] = Field(default_factory=list)

@@ -1,10 +1,14 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowRight,
+  BellOff,
+  BellRing,
   Check,
+  CheckCircle2,
   ChefHat,
   Flame,
+  Navigation,
   PackageCheck,
   Timer,
   XCircle,
@@ -13,10 +17,17 @@ import StatusBadge from "@/components/StatusBadge";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { hapticSuccess, hapticTap } from "@/lib/haptics";
+import { BRAND_NAME } from "@/lib/brand";
 import { fmtDateTime, inr, PAYMENT_LABELS } from "@/lib/format";
+import { hapticSuccess, hapticTap } from "@/lib/haptics";
+import {
+  playAdminConfirmBeep,
+  playAdminNewOrderBell,
+  playAdminRiderAlert,
+} from "@/lib/soundEffects";
 import { waLink, waMessages } from "@/lib/whatsapp";
 import type { KitchenSettings, Me, MenuItem, Order, OrderStats, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,6 +40,11 @@ interface OwnerKitchenBoardProps {
   partners: Me[];
   onAdvanceStatus: (id: string, status: OrderStatus) => void;
   onAssignRider: (id: string, partnerId: string) => void;
+  onConfirmPayment: (id: string) => void;
+  onSaveTracking: (
+    id: string,
+    payload: { partner_name?: string; partner_phone?: string; live_location_url?: string },
+  ) => void;
   onToggleSoldOut: (item: MenuItem) => void;
   onToggleBusyMode: (nextBusy: boolean) => void;
 }
@@ -100,7 +116,7 @@ function nextActionFor(status: OrderStatus): { next: OrderStatus; label: string 
   }
 }
 
-/** One-Thumb Kitchen Mode: Batch Prep Aggregator, Daily Pulse Rings, Busy/Stock Controls, and Swipe-to-Advance Tickets. */
+/** One-Thumb Kitchen Mode with repeating new-order bell, live rider tracking editor, and UTR verification. */
 export default function OwnerKitchenBoard({
   orders,
   menu,
@@ -109,12 +125,47 @@ export default function OwnerKitchenBoard({
   partners,
   onAdvanceStatus,
   onAssignRider,
+  onConfirmPayment,
+  onSaveTracking,
   onToggleSoldOut,
   onToggleBusyMode,
 }: OwnerKitchenBoardProps) {
-  const kitchenName = settings?.kitchen_name ?? "Nikhil's Cloud Kitchen";
+  const kitchenName = settings?.kitchen_name ?? BRAND_NAME;
   const busyMode = !!settings?.busy_mode;
   const effectiveEta = (settings?.eta_minutes ?? 35) + (busyMode ? 10 : 0);
+
+  const [acknowledgedIds, setAcknowledgedIds] = useState<string[]>([]);
+  const [trackingDrafts, setTrackingDrafts] = useState<
+    Record<string, { partner_name: string; partner_phone: string; live_location_url: string }>
+  >({});
+
+  const pendingPlaced = useMemo(() => orders.filter((o) => o.status === "placed"), [orders]);
+  const unacknowledgedPlaced = useMemo(
+    () => pendingPlaced.filter((o) => !acknowledgedIds.includes(o.id)),
+    [pendingPlaced, acknowledgedIds],
+  );
+
+  // Repeating kitchen bell until chef acknowledges or accepts pending orders
+  const prevPendingCountRef = useRef(0);
+  useEffect(() => {
+    if (unacknowledgedPlaced.length === 0) {
+      prevPendingCountRef.current = 0;
+      return;
+    }
+    if (unacknowledgedPlaced.length > prevPendingCountRef.current) {
+      playAdminNewOrderBell();
+    }
+    prevPendingCountRef.current = unacknowledgedPlaced.length;
+    const id = setInterval(() => {
+      playAdminNewOrderBell();
+    }, 4000);
+    return () => clearInterval(id);
+  }, [unacknowledgedPlaced.length]);
+
+  const acknowledgeBell = () => {
+    hapticTap(10);
+    setAcknowledgedIds((prev) => Array.from(new Set([...prev, ...pendingPlaced.map((o) => o.id)])));
+  };
 
   // Batch Prep Aggregator across open kitchen orders
   const batchTotals = useMemo(() => {
@@ -153,7 +204,7 @@ export default function OwnerKitchenBoard({
     const top = Array.from(dishCounts.entries()).sort((a, b) => b[1] - a[1])[0];
     return {
       avgPrepMins: avg,
-      topDishName: top?.[0] ?? "Dum Biryani",
+      topDishName: top?.[0] ?? "Chicken Dum Biryani",
       topDishCount: top?.[1] ?? 0,
     };
   }, [orders]);
@@ -164,15 +215,23 @@ export default function OwnerKitchenBoard({
     ["ready", "out_for_delivery", "delivered", "rejected", "cancelled"].includes(o.status),
   );
 
+  const getDraft = (o: Order) =>
+    trackingDrafts[o.id] ?? {
+      partner_name: o.partner_name ?? "",
+      partner_phone: o.partner_phone ?? "",
+      live_location_url: o.live_location_url ?? "",
+    };
+
   const renderTicket = (o: Order) => {
     const action = nextActionFor(o.status);
-    const partnerPhone = partners.find((p) => p.user_id === o.partner_id)?.phone;
+    const partnerPhone = o.partner_phone || partners.find((p) => p.user_id === o.partner_id)?.phone;
     const customerWaMsg =
       o.status === "out_for_delivery"
         ? waMessages.outForDelivery(o)
         : o.status === "rejected"
           ? waMessages.rejected(o, kitchenName)
           : waMessages.accepted(o, kitchenName);
+    const draft = getDraft(o);
 
     return (
       <motion.div
@@ -185,6 +244,7 @@ export default function OwnerKitchenBoard({
         onDragEnd={(_, info) => {
           if (action && info.offset.x > 68) {
             hapticSuccess();
+            playAdminConfirmBeep();
             onAdvanceStatus(o.id, action.next);
           }
         }}
@@ -215,9 +275,7 @@ export default function OwnerKitchenBoard({
                       <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-[10px]">{it.portion}</span>
                     )}
                     {typeof it.spice_level === "number" && (
-                      <span className="ml-1 text-[10px] text-orange-400">
-                        · Spice {it.spice_level}/3
-                      </span>
+                      <span className="ml-1 text-[10px] text-orange-400">· Spice {it.spice_level}/3</span>
                     )}
                     {it.addons && it.addons.length > 0 && (
                       <span className="block pl-4 text-[10px] text-muted-foreground">
@@ -232,11 +290,35 @@ export default function OwnerKitchenBoard({
               ))}
             </ul>
 
-            <div className="border-t border-border pt-2 text-muted-foreground">
+            <div className="space-y-1 border-t border-border pt-2 text-muted-foreground">
               <p className="truncate">📍 {o.address}</p>
               <p className="tabular-nums">
-                📞 {o.customer_phone} · {PAYMENT_LABELS[o.payment_method] ?? o.payment_method}
+                📞 {o.customer_phone} · {PAYMENT_LABELS[o.payment_app || o.payment_method] ?? "Online UPI"}
               </p>
+              {o.utr && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-secondary/60 px-2.5 py-1.5">
+                  <span className="font-mono text-[11px] text-foreground">UTR: {o.utr}</span>
+                  {o.payment_status === "paid" ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-500">
+                      <CheckCircle2 className="size-3" /> Paid
+                    </span>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        hapticSuccess();
+                        playAdminConfirmBeep();
+                        onConfirmPayment(o.id);
+                      }}
+                      data-testid={`admin-confirm-payment-${o.id}`}
+                    >
+                      Confirm Paid
+                    </Button>
+                  )}
+                </div>
+              )}
               {o.note && <p className="font-medium text-amber-500 dark:text-amber-300">📝 {o.note}</p>}
               <p className="tabular-nums mt-1 font-mono text-sm font-bold text-foreground">
                 Total: {inr(o.total)}
@@ -244,19 +326,20 @@ export default function OwnerKitchenBoard({
             </div>
 
             {!["delivered", "cancelled", "rejected"].includes(o.status) && (
-              <div className="space-y-1">
+              <div className="space-y-2 border-t border-border pt-2">
                 <Label className="text-[11px] text-muted-foreground">Assign delivery partner</Label>
                 <Select
                   value={o.partner_id ?? ""}
                   onValueChange={(val) => {
                     if (val) {
                       hapticTap(10);
+                      playAdminRiderAlert();
                       onAssignRider(o.id, val);
                     }
                   }}
                 >
                   <SelectTrigger className="h-9 w-full bg-secondary/60" data-testid={`admin-assign-rider-${o.id}`}>
-                    <SelectValue placeholder={partners.length ? "Select rider…" : "No partners yet (Team tab)"} />
+                    <SelectValue placeholder={partners.length ? "Select rider…" : "Or enter rider details below"} />
                   </SelectTrigger>
                   <SelectContent>
                     {partners.map((p) => (
@@ -266,6 +349,65 @@ export default function OwnerKitchenBoard({
                     ))}
                   </SelectContent>
                 </Select>
+
+                {/* Admin WhatsApp Live Location & Delivery Boy Editor */}
+                <div className="space-y-1.5 rounded-xl border border-border/80 bg-secondary/35 p-2.5">
+                  <p className="flex items-center gap-1 text-[11px] font-semibold text-foreground">
+                    <Navigation className="size-3 text-[#25D366]" />
+                    Delivery Boy &amp; WhatsApp Live Location
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      value={draft.partner_name}
+                      onChange={(e) =>
+                        setTrackingDrafts((d) => ({
+                          ...d,
+                          [o.id]: { ...draft, partner_name: e.target.value },
+                        }))
+                      }
+                      placeholder="Rider name"
+                      className="h-8 bg-card text-xs"
+                    />
+                    <Input
+                      value={draft.partner_phone}
+                      onChange={(e) =>
+                        setTrackingDrafts((d) => ({
+                          ...d,
+                          [o.id]: { ...draft, partner_phone: e.target.value },
+                        }))
+                      }
+                      placeholder="Rider phone"
+                      className="h-8 bg-card text-xs"
+                    />
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={draft.live_location_url}
+                      onChange={(e) =>
+                        setTrackingDrafts((d) => ({
+                          ...d,
+                          [o.id]: { ...draft, live_location_url: e.target.value },
+                        }))
+                      }
+                      placeholder="Paste WhatsApp live location link…"
+                      className="h-8 bg-card text-xs"
+                      data-testid={`admin-live-location-input-${o.id}`}
+                    />
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        hapticSuccess();
+                        playAdminRiderAlert();
+                        onSaveTracking(o.id, draft);
+                      }}
+                      data-testid={`admin-save-tracking-${o.id}`}
+                    >
+                      Save
+                    </Button>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -278,6 +420,11 @@ export default function OwnerKitchenBoard({
                   className="min-h-10 flex-1 gap-1.5 rounded-full font-semibold shadow-sm"
                   onClick={() => {
                     hapticSuccess();
+                    if (action.next === "out_for_delivery" || action.next === "delivered") {
+                      playAdminRiderAlert();
+                    } else {
+                      playAdminConfirmBeep();
+                    }
                     onAdvanceStatus(o.id, action.next);
                   }}
                   data-testid={o.status === "placed" ? `admin-accept-order-${o.id}` : `admin-advance-order-${o.id}`}
@@ -335,6 +482,27 @@ export default function OwnerKitchenBoard({
 
   return (
     <div className="space-y-5">
+      {/* Unacknowledged New Order Sound Alarm Banner */}
+      {unacknowledgedPlaced.length > 0 && (
+        <motion.div
+          initial={{ scale: 0.96, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary bg-primary/15 px-4 py-3 shadow-lg"
+          data-testid="admin-new-order-alarm"
+        >
+          <div className="flex items-center gap-2.5 text-sm font-bold text-foreground">
+            <BellRing className="size-5 animate-bounce text-primary" />
+            <span>
+              {unacknowledgedPlaced.length} new order{unacknowledgedPlaced.length > 1 ? "s" : ""} ringing!
+            </span>
+          </div>
+          <Button type="button" size="sm" onClick={acknowledgeBell} className="gap-1.5 rounded-full">
+            <BellOff className="size-3.5" />
+            Acknowledge Bell
+          </Button>
+        </motion.div>
+      )}
+
       {/* Daily Pulse Rings */}
       <div className="grid gap-4 sm:grid-cols-3" data-testid="daily-pulse-rings">
         <PulseRing
@@ -397,7 +565,7 @@ export default function OwnerKitchenBoard({
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 1-Tap Stock Toggle
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto pr-1">
                 {menu.map((item) => (
                   <button
                     type="button"

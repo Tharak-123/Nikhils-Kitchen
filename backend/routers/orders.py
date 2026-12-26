@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, time, timezone
 from typing import List
 
@@ -10,12 +11,16 @@ from lib.events import event_bus
 from models.orders import (
     ADDON_PRICES,
     PORTION_SURCHARGES,
+    LoyaltySummary,
     Order,
     OrderAssignIn,
     OrderCreate,
     OrderItem,
+    OrderPaymentIn,
     OrderStats,
     OrderStatusIn,
+    OrderTrackingIn,
+    VoucherOut,
 )
 from routers.settings import get_settings
 
@@ -31,7 +36,7 @@ ADMIN_FLOW = {
 }
 PARTNER_FLOW = {"out_for_delivery": {"delivered"}}
 CUSTOMER_FLOW = {"placed": {"cancelled"}}
-COLLECT_ON_DELIVERY = {"cod", "upi"}
+ONLINE_UPI = {"upi"}
 
 
 def _aware(dt: datetime) -> datetime:
@@ -56,6 +61,26 @@ async def _get_order_or_404(order_id: str) -> dict:
     if not doc:
         raise HTTPException(status_code=404, detail="Order not found")
     return doc
+
+
+@router.get("/loyalty/me", response_model=LoyaltySummary)
+async def my_loyalty(member: dict = Depends(current_member)):
+    """Order count cycle (1..6) and unlocked Nikhil's Cloud Kitchen vouchers."""
+    uid = member["user_id"]
+    order_count = await db.orders.count_documents(
+        {"user_id": uid, "status": {"$nin": ["rejected", "cancelled"]}}
+    )
+    voucher_docs = await db.vouchers.find({"user_id": uid}, {"_id": 0}).sort("created_at", -1).to_list(50)
+    vouchers = [
+        VoucherOut(**{**v, "created_at": _aware(v["created_at"])})
+        for v in voucher_docs
+    ]
+    return LoyaltySummary(
+        completed_orders=order_count,
+        cycle_progress=order_count % 6,
+        next_is_sixth=(order_count + 1) % 6 == 0,
+        vouchers=vouchers,
+    )
 
 
 @router.get("/orders/stats", response_model=OrderStats)
@@ -90,7 +115,7 @@ async def order_stats(admin: dict = Depends(require_role("admin"))):
 
 @router.post("/orders", response_model=Order, status_code=201)
 async def create_order(body: OrderCreate, member: dict = Depends(current_member)):
-    """Place an order. Prices, fees and totals are computed server-side from the live menu — never trusted from the body."""
+    """Place an online UPI order. Prices, fees, loyalty discounts & vouchers are computed server-side."""
     settings = await get_settings()
     if not settings.kitchen_open:
         raise HTTPException(status_code=400, detail="The kitchen is currently closed for new orders")
@@ -134,19 +159,83 @@ async def create_order(body: OrderCreate, member: dict = Depends(current_member)
         if settings.free_delivery_above <= 0 or subtotal < settings.free_delivery_above
         else 0.0
     )
+
+    uid = member["user_id"]
+    prior_orders = await db.orders.count_documents(
+        {"user_id": uid, "status": {"$nin": ["rejected", "cancelled"]}}
+    )
+    order_seq = prior_orders + 1
+
+    discount = 0.0
+    applied_coupon: str | None = None
+    reward_msg: str | None = None
+    requested_code = (body.coupon_code or "").strip().upper()
+
+    # Rule 1: Every 6th order above ₹1,000 automatically unlocks 10% Discount + Free Delivery
+    if order_seq % 6 == 0 and subtotal > 1000:
+        discount = round(subtotal * 0.10, 2)
+        delivery_fee = 0.0
+        applied_coupon = "LOYAL6TH"
+        reward_msg = "6th Order Reward unlocked: 10% Discount + Free Delivery!"
+    elif requested_code == "NIKHIL100":
+        if subtotal < 499:
+            raise HTTPException(status_code=400, detail="NIKHIL100 voucher requires subtotal of ₹499 or more")
+        voucher = await db.vouchers.find_one({"user_id": uid, "code": "NIKHIL100", "used": False})
+        if voucher is None:
+            raise HTTPException(status_code=400, detail="Unlock NIKHIL100 first by placing an order above ₹1,000")
+        discount = 100.0
+        applied_coupon = "NIKHIL100"
+        await db.vouchers.update_one({"id": voucher["id"]}, {"$set": {"used": True}})
+    elif requested_code == "QUALITY10":
+        if subtotal < 499:
+            raise HTTPException(status_code=400, detail="QUALITY10 requires subtotal of ₹499 or more")
+        discount = min(120.0, round(subtotal * 0.10, 2))
+        applied_coupon = "QUALITY10"
+    elif requested_code == "FREEDEL":
+        if subtotal < 699:
+            raise HTTPException(status_code=400, detail="FREEDEL requires subtotal of ₹699 or more")
+        delivery_fee = 0.0
+        applied_coupon = "FREEDEL"
+
     now = datetime.now(timezone.utc)
+
+    # Rule 2: Order above ₹1,000 automatically unlocks a Nikhil's Cloud Kitchen Voucher
+    if subtotal > 1000:
+        voucher_doc = {
+            "id": str(uuid.uuid4()),
+            "user_id": uid,
+            "code": "NIKHIL100",
+            "title": "Nikhil's Cloud Kitchen ₹100 Voucher",
+            "description": "Flat ₹100 OFF your next order above ₹499",
+            "discount_amount": 100.0,
+            "min_order": 499.0,
+            "used": False,
+            "created_at": now,
+        }
+        await db.vouchers.insert_one(voucher_doc)
+        if not reward_msg:
+            reward_msg = "Nikhil's Cloud Kitchen ₹100 Voucher (NIKHIL100) unlocked for your next order!"
+
+    total = round(max(0.0, subtotal - discount) + delivery_fee, 2)
     order = Order(
         number=await _next_number(),
-        user_id=member["user_id"],
+        user_id=uid,
         customer_name=body.customer_name.strip(),
         customer_phone=body.customer_phone.strip(),
         address=body.address.strip(),
         note=body.note.strip(),
         items=items,
         subtotal=subtotal,
+        discount=discount,
         delivery_fee=delivery_fee,
-        total=round(subtotal + delivery_fee, 2),
-        payment_method=body.payment_method,
+        total=total,
+        coupon_code=applied_coupon,
+        loyalty_reward_unlocked=reward_msg,
+        order_sequence_for_user=order_seq,
+        payment_method="upi",
+        payment_app=body.payment_app,
+        utr=body.utr.strip(),
+        payment_status="pending",
         created_at=now,
         updated_at=now,
     )
@@ -179,7 +268,6 @@ async def get_order(order_id: str, member: dict = Depends(current_member)):
         or doc.get("partner_id") == member["user_id"]
     )
     if not visible:
-        # 404, not 403 — never leak another customer's order's existence.
         raise HTTPException(status_code=404, detail="Order not found")
     return _as_order(doc)
 
@@ -206,10 +294,24 @@ async def update_status(order_id: str, body: OrderStatusIn, member: dict = Depen
         )
 
     updates: dict = {"status": body.status, "updated_at": datetime.now(timezone.utc)}
-    if body.status == "delivered" and doc.get("payment_method") in COLLECT_ON_DELIVERY:
-        updates["payment_status"] = "paid"  # collected on the doorstep
+    if body.status == "delivered" and doc.get("payment_method") in ONLINE_UPI:
+        updates["payment_status"] = "paid"
     doc = await db.orders.find_one_and_update(
         {"id": order_id}, {"$set": updates}, return_document=ReturnDocument.AFTER
+    )
+    updated = _as_order(doc)
+    event_bus.publish("order_updated", {"order_id": updated.id, "status": updated.status})
+    return updated
+
+
+@router.patch("/orders/{order_id}/payment", response_model=Order)
+async def update_payment_status(order_id: str, body: OrderPaymentIn, admin: dict = Depends(require_role("admin"))):
+    """Admin marks an online UPI/UTR payment verified as paid."""
+    await _get_order_or_404(order_id)
+    doc = await db.orders.find_one_and_update(
+        {"id": order_id},
+        {"$set": {"payment_status": body.payment_status, "updated_at": datetime.now(timezone.utc)}},
+        return_document=ReturnDocument.AFTER,
     )
     updated = _as_order(doc)
     event_bus.publish("order_updated", {"order_id": updated.id, "status": updated.status})
@@ -225,13 +327,38 @@ async def assign_partner(order_id: str, body: OrderAssignIn, admin: dict = Depen
     if partner is None or effective_role(partner.get("role")) != "partner":
         raise HTTPException(status_code=400, detail="That person is not a delivery partner")
     rider_name = partner.get("name") or (partner.get("email") or "Rider").split("@")[0]
+    rider_phone = partner.get("phone") or None
     doc = await db.orders.find_one_and_update(
         {"id": order_id},
         {"$set": {
             "partner_id": body.partner_id,
             "partner_name": rider_name,
+            "partner_phone": rider_phone,
             "updated_at": datetime.now(timezone.utc),
         }},
+        return_document=ReturnDocument.AFTER,
+    )
+    updated = _as_order(doc)
+    event_bus.publish("order_updated", {"order_id": updated.id, "status": updated.status})
+    return updated
+
+
+@router.patch("/orders/{order_id}/tracking", response_model=Order)
+async def update_live_tracking(order_id: str, body: OrderTrackingIn, member: dict = Depends(require_role("admin", "partner"))):
+    """Update delivery partner name, phone, and WhatsApp live location URL for customer tracking."""
+    doc = await _get_order_or_404(order_id)
+    if member["role"] == "partner" and doc.get("partner_id") != member["user_id"]:
+        raise HTTPException(status_code=404, detail="Order not found")
+    updates: dict = {"updated_at": datetime.now(timezone.utc)}
+    if body.partner_name is not None:
+        updates["partner_name"] = body.partner_name.strip()
+    if body.partner_phone is not None:
+        updates["partner_phone"] = body.partner_phone.strip()
+    if body.live_location_url is not None:
+        updates["live_location_url"] = body.live_location_url.strip()
+    doc = await db.orders.find_one_and_update(
+        {"id": order_id},
+        {"$set": updates},
         return_document=ReturnDocument.AFTER,
     )
     updated = _as_order(doc)

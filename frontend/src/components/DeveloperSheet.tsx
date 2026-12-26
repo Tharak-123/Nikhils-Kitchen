@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Instagram, Linkedin, Mail, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Instagram, Linkedin, Mail, Phone, Sparkles, X } from "lucide-react";
 import { DEVELOPER_CONFIG } from "@/data/developerConfig";
 import { hapticTap } from "@/lib/haptics";
 
@@ -122,16 +122,27 @@ export default function DeveloperSheet({ open, onClose }: DeveloperSheetProps) {
                 </a>
               </div>
 
-              {/* Direct Book a Custom App CTA */}
-              <a
-                href={DEVELOPER_CONFIG.inquiryMailto}
-                onClick={() => hapticTap(12)}
-                data-testid="developer-book-cta"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#DC2626] to-[#EA580C] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-red-900/30 transition-transform active:scale-[0.98] hover:brightness-110"
-              >
-                Book a Custom App
-                <ArrowUpRight className="size-4" />
-              </a>
+              {/* Call Developer & Book a Custom App CTA */}
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <a
+                  href={DEVELOPER_CONFIG.phoneTel}
+                  onClick={() => hapticTap(10)}
+                  data-testid="developer-call-cta"
+                  className="flex items-center justify-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/25"
+                >
+                  <Phone className="size-3.5" />
+                  Call Developer · {DEVELOPER_CONFIG.phoneDisplay}
+                </a>
+                <a
+                  href={DEVELOPER_CONFIG.inquiryMailto}
+                  onClick={() => hapticTap(12)}
+                  data-testid="developer-book-cta"
+                  className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#DC2626] to-[#EA580C] px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-red-900/30 transition-transform active:scale-[0.98] hover:brightness-110"
+                >
+                  Book a Custom App
+                  <ArrowUpRight className="size-4" />
+                </a>
+              </div>
             </div>
           </motion.div>
         </div>

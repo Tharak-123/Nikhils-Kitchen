@@ -2,41 +2,68 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Banknote, ExternalLink, Loader2, QrCode } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Crown,
+  ExternalLink,
+  Loader2,
+  MapPin,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
+import AnimatedPrice from "@/components/AnimatedPrice";
+import BrandLogo from "@/components/BrandLogo";
+import NavigationHeader from "@/components/NavigationHeader";
+import SlideToOrder from "@/components/SlideToOrder";
+import { useCart } from "@/components/CartContext";
+import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import NavigationHeader from "@/components/NavigationHeader";
-import SlideToOrder from "@/components/SlideToOrder";
-import { useCart } from "@/components/CartContext";
-import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
 import { apiGet, apiPost, ApiError } from "@/lib/api";
-import { inr, PAYMENT_LABELS } from "@/lib/format";
-import { hapticTap } from "@/lib/haptics";
+import {
+  BRAND_NAME,
+  KITCHEN_LOCATION_URL,
+  OFFICIAL_QR_PRIMARY,
+  OFFICIAL_UPI_ID,
+} from "@/lib/brand";
+import { inr } from "@/lib/format";
+import { hapticSuccess, hapticTap } from "@/lib/haptics";
+import { playOrderPlacedSound } from "@/lib/soundEffects";
 import { useMe } from "@/lib/useMe";
-import type { KitchenSettings, Order, OrderCreateBody, PaymentMethod } from "@/lib/types";
+import type {
+  KitchenSettings,
+  LoyaltySummary,
+  Order,
+  OrderCreateBody,
+  PaymentApp,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const UPI_APPS = [
-  { name: "GPay", scheme: "tez://upi/pay" },
-  { name: "PhonePe", scheme: "phonepe://pay" },
-  { name: "Paytm", scheme: "paytmmp://pay" },
-] as const;
+const UPI_APPS: { key: PaymentApp; name: string; scheme: string; accent: string }[] = [
+  { key: "paytm", name: "Paytm", scheme: "paytmmp://pay", accent: "border-sky-500/40 bg-sky-500/10 text-sky-400" },
+  { key: "gpay", name: "Google Pay (GPay)", scheme: "tez://upi/pay", accent: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" },
+  { key: "phonepe", name: "PhonePe", scheme: "phonepe://pay", accent: "border-purple-500/40 bg-purple-500/10 text-purple-400" },
+];
 
 export default function Checkout() {
   const { isLoaded, isSignedIn, user } = useAppAuth();
   const { me } = useMe();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { lines, subtotal, clear } = useCart();
+  const { lines, subtotal, couponCode, applyCoupon, clear } = useCart();
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
-  const [method, setMethod] = useState<PaymentMethod>("cod");
+  const [paymentApp, setPaymentApp] = useState<PaymentApp>("paytm");
+  const [utr, setUtr] = useState("");
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [qrFallback, setQrFallback] = useState(false);
   const [touchedName, setTouchedName] = useState(false);
   const [touchedPhone, setTouchedPhone] = useState(false);
 
@@ -46,6 +73,13 @@ export default function Checkout() {
     staleTime: 60_000,
   });
 
+  const { data: loyalty } = useQuery({
+    queryKey: ["loyalty-me"],
+    queryFn: () => apiGet<LoyaltySummary>("/loyalty/me"),
+    enabled: isLoaded && isSignedIn,
+    staleTime: 30_000,
+  });
+
   useEffect(() => {
     if (!touchedName && (user?.fullName || me?.name)) setName(user?.fullName || me?.name || "");
   }, [user, me, touchedName]);
@@ -53,17 +87,43 @@ export default function Checkout() {
     if (!touchedPhone && me?.phone) setPhone(me.phone);
   }, [me, touchedPhone]);
 
-  const deliveryFeeAmount = settings?.delivery_fee ?? 45;
-  const freeAbove = settings?.free_delivery_above ?? 0;
-  const fee = freeAbove > 0 && subtotal >= freeAbove ? 0 : deliveryFeeAmount;
-  const total = subtotal + fee;
+  const upiId = settings?.upi_id || OFFICIAL_UPI_ID;
+  const baseFee = settings?.delivery_fee ?? 45;
+  const sixthEligible = !!(loyalty?.next_is_sixth && subtotal > 1000);
+
+  let discount = 0;
+  let fee = baseFee;
+  let activePromoLabel: string | null = null;
+
+  if (sixthEligible) {
+    discount = Math.round(subtotal * 0.1 * 100) / 100;
+    fee = 0;
+    activePromoLabel = "LOYAL6TH (10% OFF + Free Delivery)";
+  } else if (couponCode === "NIKHIL100" && subtotal >= 499) {
+    discount = 100;
+    activePromoLabel = "NIKHIL100 (₹100 Voucher)";
+  } else if (couponCode === "QUALITY10" && subtotal >= 499) {
+    discount = Math.min(120, Math.round(subtotal * 0.1 * 100) / 100);
+    activePromoLabel = "QUALITY10 (10% OFF)";
+  } else if (couponCode === "FREEDEL" && subtotal >= 699) {
+    fee = 0;
+    activePromoLabel = "FREEDEL (Free Delivery)";
+  }
+
+  const total = Math.max(0, subtotal - discount) + fee;
 
   const place = useMutation({
     mutationFn: (body: OrderCreateBody) => apiPost<Order>("/orders", body),
     onSuccess: (order) => {
+      playOrderPlacedSound();
       clear();
-      toast.success(`Order #${order.number} placed! Live tracking active.`);
+      toast.success(
+        order.loyalty_reward_unlocked
+          ? `Order #${order.number} placed! 🎉 ${order.loyalty_reward_unlocked}`
+          : `Order #${order.number} placed! Live tracking active.`,
+      );
       void qc.invalidateQueries({ queryKey: ["orders"] });
+      void qc.invalidateQueries({ queryKey: ["loyalty-me"] });
       navigate(`/orders/${order.id}`);
     },
     onError: (e) => {
@@ -73,7 +133,7 @@ export default function Checkout() {
           toast.error(detail);
         } else if (Array.isArray(detail) && detail.length > 0) {
           const first = detail[0] as { msg?: string };
-          toast.error(first.msg ?? "Please check your delivery details");
+          toast.error(first.msg ?? "Please check your delivery & UPI payment details");
         } else {
           toast.error("Could not place your order");
         }
@@ -95,8 +155,11 @@ export default function Checkout() {
   const submit = () => {
     if (lines.length === 0 || place.isPending) return;
     if (name.trim().length < 2) return toast.error("Please add your name");
-    if (phone.replace(/\D/g, "").length < 10) return toast.error("Please add a valid phone number");
+    if (phone.replace(/\D/g, "").length < 10) return toast.error("Please add a valid 10-digit phone number");
     if (address.trim().length < 10) return toast.error("Please add your full delivery address");
+    if (utr.trim().length < 6) {
+      return toast.error("Please enter your UPI Transaction ID / 12-digit UTR after paying");
+    }
     place.mutate({
       items: lines.map((l) => ({
         item_id: l.item.id,
@@ -110,24 +173,64 @@ export default function Checkout() {
       customer_phone: phone,
       address,
       note,
-      payment_method: method,
+      payment_method: "upi",
+      payment_app: paymentApp,
+      utr: utr.trim(),
+      coupon_code: couponCode ?? undefined,
     });
   };
 
   const closed = settings ? !settings.kitchen_open : false;
-  const upiParams = new URLSearchParams({
-    pa: settings?.upi_id || "nikhilscloudkitchen@upi",
-    pn: settings?.upi_name || "Nikhil's Cloud Kitchen",
+  const upiQuery = new URLSearchParams({
+    pa: upiId,
+    pn: settings?.upi_name || BRAND_NAME,
     am: total.toFixed(2),
     cu: "INR",
-    tn: "Nikhil's Cloud Kitchen Order",
+    tn: `${BRAND_NAME} Order`,
   }).toString();
+  const upiUri = `upi://pay?${upiQuery}`;
+  const dynamicQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(upiUri)}`;
+
+  const copyUpiId = async () => {
+    hapticSuccess();
+    try {
+      await navigator.clipboard.writeText(upiId);
+      setCopiedUpi(true);
+      toast.success(`Copied ${upiId}`);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    } catch {
+      toast.info(`UPI ID: ${upiId}`);
+    }
+  };
 
   return (
     <div className="min-h-svh bg-background text-foreground">
       <NavigationHeader />
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <h1 className="font-heading text-3xl font-black tracking-tight text-foreground sm:text-4xl">Checkout</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <BrandLogo className="size-12 rounded-full border border-primary/40 shadow-md" />
+            <div>
+              <h1 className="font-heading text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                Online UPI Checkout
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                100% digital payments via Paytm, Google Pay &amp; PhonePe
+              </p>
+            </div>
+          </div>
+          <a
+            href={settings?.location_url || KITCHEN_LOCATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:border-primary"
+          >
+            <MapPin className="size-3.5 text-primary" />
+            View Kitchen on Google Maps
+            <ExternalLink className="size-3 text-muted-foreground" />
+          </a>
+        </div>
+
         {closed && (
           <p className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             The kitchen is closed right now — you can still build your plate and order when it reopens.
@@ -145,8 +248,8 @@ export default function Checkout() {
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_400px]">
-            {/* Delivery + payment */}
+          <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_410px]">
+            {/* Delivery + Online UPI Payment */}
             <div className="space-y-5">
               <Card className="rounded-[24px] border-border bg-card">
                 <CardHeader>
@@ -204,72 +307,114 @@ export default function Checkout() {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-[24px] border-border bg-card">
-                <CardHeader>
-                  <CardTitle className="font-heading text-lg">Payment &amp; UPI quick-pay</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {(
-                      [
-                        { key: "cod", icon: Banknote, desc: "Pay cash when your rider arrives" },
-                        { key: "upi", icon: QrCode, desc: `Scan or launch UPI to ${settings?.upi_id || "our UPI"}` },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        type="button"
-                        key={opt.key}
-                        onClick={() => {
-                          hapticTap(10);
-                          setMethod(opt.key);
-                        }}
-                        data-testid={`payment-method-${opt.key}`}
-                        className={cn(
-                          "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all",
-                          method === opt.key
-                            ? "border-primary bg-primary/10 shadow-md"
-                            : "border-border bg-secondary/40 hover:border-primary/40",
-                        )}
-                      >
-                        <opt.icon className={cn("mt-0.5 size-5", method === opt.key ? "text-primary" : "text-muted-foreground")} />
-                        <span>
-                          <span className="block font-medium text-foreground">{PAYMENT_LABELS[opt.key]}</span>
-                          <span className="block text-xs text-muted-foreground">{opt.desc}</span>
-                        </span>
-                      </button>
-                    ))}
+              {/* Online-only UPI & Paytm QR Card */}
+              <Card className="rounded-[24px] border-primary/30 bg-card shadow-lg">
+                <CardHeader className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 font-heading text-lg">
+                      <ShieldCheck className="size-5 text-emerald-500" />
+                      Scan &amp; Pay via UPI (Online Only)
+                    </CardTitle>
+                    <p className="text-xs text-muted-foreground">
+                      Pay exact total using Paytm, Google Pay, or PhonePe and enter your UTR/Ref below.
+                    </p>
                   </div>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="grid items-center gap-5 sm:grid-cols-[200px_1fr]">
+                    {/* Paytm QR Display (106685.jpg with dynamic scannable UPI QR fallback) */}
+                    <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-white p-3 text-zinc-900 shadow-inner">
+                      <img
+                        src={qrFallback ? dynamicQrUrl : OFFICIAL_QR_PRIMARY}
+                        alt={`Paytm UPI QR code for ${upiId}`}
+                        onError={() => {
+                          if (!qrFallback) setQrFallback(true);
+                        }}
+                        className="size-44 rounded-xl object-contain"
+                        data-testid="checkout-upi-qr"
+                      />
+                      <span className="font-mono text-[10px] font-bold tracking-wide text-zinc-700">
+                        PAYTM / UPI ACCEPTED
+                      </span>
+                    </div>
 
-                  {method === "upi" && (
-                    <div className="space-y-2.5 rounded-2xl border border-border bg-secondary/35 p-3.5" data-testid="upi-intent-panel">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">UPI Intent Quick-Pay</span>
-                        <span className="tabular-nums font-mono font-semibold text-primary">{settings?.upi_id || "nikhilscloudkitchen@upi"}</span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {UPI_APPS.map((app) => (
-                          <a
-                            key={app.name}
-                            href={`${app.scheme}?${upiParams}`}
-                            onClick={() => hapticTap(10)}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary"
+                    <div className="space-y-4">
+                      {/* One-tap Copy UPI ID */}
+                      <div className="space-y-1.5">
+                        <Label className="text-xs text-muted-foreground">Official Kitchen UPI ID</Label>
+                        <div className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/60 px-3 py-2">
+                          <span className="min-w-0 flex-1 truncate font-mono text-sm font-bold text-foreground" data-testid="checkout-upi-id">
+                            {upiId}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void copyUpiId()}
+                            className="shrink-0 gap-1.5 rounded-full"
+                            data-testid="copy-upi-button"
                           >
-                            {app.name}
-                            <ExternalLink className="size-3 text-muted-foreground" />
-                          </a>
-                        ))}
+                            {copiedUpi ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+                            {copiedUpi ? "Copied" : "Copy"}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Deep-link App Picker */}
+                      <div className="space-y-1.5">
+                        <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Smartphone className="size-3.5 text-primary" />
+                          Instant Pay with App (pre-fills ₹{total})
+                        </Label>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {UPI_APPS.map((app) => (
+                            <a
+                              key={app.key}
+                              href={`${app.scheme}?${upiQuery}`}
+                              onClick={() => {
+                                hapticTap(10);
+                                setPaymentApp(app.key);
+                              }}
+                              data-testid={`payment-method-${app.key}`}
+                              className={cn(
+                                "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all",
+                                paymentApp === app.key
+                                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                                  : "border-border bg-secondary/40 text-foreground hover:border-primary/50",
+                              )}
+                            >
+                              {app.name}
+                              <ExternalLink className="size-3 opacity-75" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Payment Confirmation / UTR Input */}
+                      <div className="space-y-1.5">
+                        <Label htmlFor="co-utr">
+                          Payment Confirmation · 12-digit UTR / UPI Ref ID <span className="text-primary">*</span>
+                        </Label>
+                        <Input
+                          id="co-utr"
+                          value={utr}
+                          onChange={(e) => setUtr(e.target.value)}
+                          placeholder="e.g. 436128945012 (min 6 chars)"
+                          data-testid="checkout-input-utr"
+                        />
                       </div>
                     </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Bill + Slide to Order */}
+            {/* Bill + Rewards + Slide to Order */}
             <div className="lg:sticky lg:top-24 lg:self-start">
               <Card className="rounded-[24px] border-border bg-card shadow-xl">
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between gap-2">
                   <CardTitle className="font-heading text-lg">Your bill</CardTitle>
+                  <BrandLogo className="size-8 rounded-full border border-border" />
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <ul className="space-y-2 text-sm">
@@ -293,25 +438,54 @@ export default function Checkout() {
                       </li>
                     ))}
                   </ul>
+
+                  {subtotal > 1000 && (
+                    <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-500 dark:text-amber-300">
+                      <Crown className="size-4 shrink-0" />
+                      <span>
+                        {sixthEligible
+                          ? "6th Order VIP Reward active: 10% OFF + Free Delivery!"
+                          : "Order above ₹1,000 unlocks a Nikhil's Cloud Kitchen ₹100 Voucher!"}
+                      </span>
+                    </div>
+                  )}
+
+                  {activePromoLabel && (
+                    <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-500">
+                      <span>Applied: {activePromoLabel}</span>
+                      {!sixthEligible && (
+                        <button type="button" onClick={() => applyCoupon(null)} className="underline">
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   <div className="space-y-1.5 border-t border-border pt-3 text-sm text-muted-foreground">
                     <div className="flex justify-between">
                       <span>Subtotal</span>
                       <span className="tabular-nums font-mono">{inr(subtotal)}</span>
                     </div>
+                    {discount > 0 && (
+                      <div className="flex justify-between text-emerald-500">
+                        <span>Reward / Coupon Savings</span>
+                        <span className="tabular-nums font-mono">−{inr(discount)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span>Delivery Fee (Flat)</span>
                       <span className="tabular-nums font-mono">{fee === 0 ? "FREE" : inr(fee)}</span>
                     </div>
                     <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
-                      <span>Total ({inr(subtotal)} + {inr(fee)})</span>
-                      <span className="tabular-nums font-mono text-lg text-primary" data-testid="checkout-total">
-                        {inr(total)}
+                      <span>Total Payable (UPI)</span>
+                      <span data-testid="checkout-total">
+                        <AnimatedPrice value={total} shine className="text-xl" />
                       </span>
                     </div>
                   </div>
 
                   <SlideToOrder
-                    label={`Slide to order · ${inr(total)}`}
+                    label={`Slide to confirm UPI order · ${inr(total)}`}
                     disabled={closed}
                     isPending={place.isPending}
                     onSlideComplete={submit}
@@ -319,20 +493,20 @@ export default function Checkout() {
 
                   <a
                     href={`https://wa.me/${(settings?.kitchen_whatsapp || "918309355542").replace(/\D/g, "")}?text=${encodeURIComponent(
-                      `Hi ${settings?.kitchen_name || "Nikhil's Cloud Kitchen"}!\nOrder Draft:\n${lines
+                      `Hi ${BRAND_NAME}!\nOnline UPI Order:\n${lines
                         .map((l) => `${l.qty}x ${l.item.name}${l.variant ? ` (${l.variant})` : ""} - ₹${l.unitPrice * l.qty}`)
-                        .join("\n")}\nSubtotal: ₹${subtotal} + ₹${fee} Delivery Fee = Total: ₹${total}\nName: ${name || "Customer"}\nPhone: ${phone || "-"}\nAddress: ${address || "-"}`,
+                        .join("\n")}\nSubtotal: ₹${subtotal}${discount > 0 ? ` - Discount: ₹${discount}` : ""} + ₹${fee} Delivery = Total: ₹${total}\nUPI Ref/UTR: ${utr || "Pending"}\nName: ${name || "Customer"}\nPhone: ${phone || "-"}\nAddress: ${address || "-"}`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-2.5 text-xs font-semibold text-emerald-500 transition-colors hover:bg-[#25D366]/20"
                     data-testid="checkout-whatsapp-dispatch"
                   >
-                    Quick WhatsApp Dispatch to {settings?.admin_phone || "8309355542"}
+                    Send Order &amp; UTR on WhatsApp ({settings?.admin_phone || "8309355542"})
                   </a>
 
                   <p className="text-center text-xs text-muted-foreground">
-                    Admin alerts go to {settings?.admin_phone || "8309355542"} · Support &amp; Catering: {settings?.support_phone || "7337331372"}
+                    Admin alerts: {settings?.admin_phone || "8309355542"} · Support &amp; Catering: {settings?.support_phone || "7337331372"}
                   </p>
                 </CardContent>
               </Card>

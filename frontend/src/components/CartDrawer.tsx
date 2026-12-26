@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import AnimatedPrice from "@/components/AnimatedPrice";
+import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCart } from "@/components/CartContext";
@@ -27,8 +29,9 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="ios-glass flex w-full max-w-md flex-col gap-0 border-l border-border p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="flex items-center gap-2 font-heading">
-            <ShoppingBag className="size-5 text-primary" />
+          <SheetTitle className="flex items-center gap-2.5 font-heading">
+            <BrandLogo className="size-7 rounded-full border border-primary/40" />
+            <ShoppingBag className="size-4 text-primary" />
             Your plate
             {count > 0 && (
               <span className="tabular-nums font-mono text-sm font-normal text-muted-foreground">
@@ -136,9 +139,9 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
                 <span className="tabular-nums font-mono">{fee === 0 ? "FREE" : inr(fee)}</span>
               </div>
               <div className="flex justify-between border-t border-border pt-2 font-heading font-semibold">
-                <span>Total</span>
-                <span className="tabular-nums font-mono text-lg text-primary" data-testid="cart-total-amount">
-                  {inr(total)}
+                <span>Total (UPI)</span>
+                <span data-testid="cart-total-amount">
+                  <AnimatedPrice value={total} shine className="text-lg" />
                 </span>
               </div>
               <Button

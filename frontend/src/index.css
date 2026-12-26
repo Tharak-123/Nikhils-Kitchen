@@ -202,7 +202,47 @@
   .animate-steam-1,
   .animate-steam-2,
   .animate-steam-3,
-  .animate-pulse {
+  .animate-pulse,
+  .price-shine-text,
+  .coupon-shimmer {
     animation: none !important;
   }
+}
+
+@keyframes price-shine {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.price-shine-text {
+  background: linear-gradient(110deg, var(--primary) 25%, #fbbf24 50%, var(--primary) 75%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: price-shine 3.4s linear infinite;
+}
+
+@keyframes border-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.coupon-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  transform: translateX(-120%);
+  animation: border-shimmer 4s ease-in-out infinite;
+  pointer-events: none;
 }

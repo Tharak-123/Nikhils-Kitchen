@@ -13,7 +13,8 @@ export type OrderStatus =
   | "rejected"
   | "cancelled";
 
-export type PaymentMethod = "cod" | "upi";
+export type PaymentMethod = "upi";
+export type PaymentApp = "paytm" | "gpay" | "phonepe" | "upi";
 
 export const PORTION_OPTIONS = [
   { label: "Regular", surcharge: 0, note: "Standard chef portion" },
@@ -53,7 +54,6 @@ export interface MenuItem {
   variants?: MenuVariant[];
 }
 
-// Shape the admin form posts — mirrors MenuItemCreate / MenuItemUpdate.
 export type MenuItemInput = Omit<MenuItem, "id">;
 
 export interface OrderItem {
@@ -78,18 +78,25 @@ export interface Order {
   note: string;
   items: OrderItem[];
   subtotal: number;
+  discount: number;
   delivery_fee: number;
   total: number;
+  coupon_code?: string | null;
+  loyalty_reward_unlocked?: string | null;
+  order_sequence_for_user?: number;
   payment_method: PaymentMethod;
+  payment_app?: PaymentApp;
+  utr?: string;
   payment_status: "pending" | "paid";
   status: OrderStatus;
   partner_id: string | null;
   partner_name: string | null;
+  partner_phone?: string | null;
+  live_location_url?: string | null;
   created_at: string;
   updated_at: string;
 }
 
-// POST /orders body — mirrors OrderCreate (prices are computed server-side).
 export interface OrderCreateBody {
   items: {
     item_id: string;
@@ -104,6 +111,27 @@ export interface OrderCreateBody {
   address: string;
   note: string;
   payment_method: PaymentMethod;
+  payment_app: PaymentApp;
+  utr: string;
+  coupon_code?: string;
+}
+
+export interface Voucher {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  discount_amount: number;
+  min_order: number;
+  used: boolean;
+  created_at: string;
+}
+
+export interface LoyaltySummary {
+  completed_orders: number;
+  cycle_progress: number;
+  next_is_sixth: boolean;
+  vouchers: Voucher[];
 }
 
 export interface OrderStats {
@@ -128,6 +156,7 @@ export interface KitchenSettings {
   busy_mode?: boolean;
   daily_revenue_target?: number;
   address: string;
+  location_url?: string;
   eta_minutes: number;
 }
 
@@ -145,7 +174,6 @@ export interface UsersResponse {
   users: Me[];
 }
 
-// GET /users/{user_id}/role PATCH response
 export interface RoleChange {
   user_id: string;
   role: Role;

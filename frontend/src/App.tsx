@@ -1,4 +1,5 @@
-import { Link, Routes, Route } from "react-router-dom";
+import { Link, Routes, Route, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import Landing from "@/pages/Landing";
 import Menu from "@/pages/Menu";
 import Checkout from "@/pages/Checkout";
@@ -9,6 +10,7 @@ import DeliveryPortal from "@/pages/DeliveryPortal";
 import { SignInPage, SignUpPage } from "@/pages/AuthPages";
 import { Button } from "@/components/ui/button";
 import NavigationHeader from "@/components/NavigationHeader";
+import SplashScreen from "@/components/SplashScreen";
 import { useRealtimeSync } from "@/lib/useRealtimeSync";
 
 function NotFound() {
@@ -30,19 +32,32 @@ function NotFound() {
 // One <Route> per page in src/pages; BrowserRouter already wraps this in main.tsx.
 export default function App() {
   useRealtimeSync();
+  const location = useLocation();
 
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/menu" element={<Menu />} />
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/orders" element={<Orders />} />
-      <Route path="/orders/:orderId" element={<OrderTrack />} />
-      <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="/delivery" element={<DeliveryPortal />} />
-      <Route path="/sign-in/*" element={<SignInPage />} />
-      <Route path="/sign-up/*" element={<SignUpPage />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <>
+      <SplashScreen />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0.92 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+        >
+          <Routes location={location}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/menu" element={<Menu />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/orders/:orderId" element={<OrderTrack />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/delivery" element={<DeliveryPortal />} />
+            <Route path="/sign-in/*" element={<SignInPage />} />
+            <Route path="/sign-up/*" element={<SignUpPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
+    </>
   );
 }

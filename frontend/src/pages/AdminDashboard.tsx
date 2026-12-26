@@ -11,6 +11,7 @@ import {
   Users,
   UtensilsCrossed,
 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import NavigationHeader from "@/components/NavigationHeader";
 import OwnerKitchenBoard from "@/components/OwnerKitchenBoard";
 import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
@@ -22,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, ApiError } from "@/lib/api";
+import { KITCHEN_LOCATION_URL, OFFICIAL_UPI_ID } from "@/lib/brand";
 import { inr } from "@/lib/format";
 import { hapticTap } from "@/lib/haptics";
 import { useMe } from "@/lib/useMe";
@@ -123,6 +125,30 @@ export default function AdminDashboard() {
       void qc.invalidateQueries({ queryKey: ["orders"] });
     },
     onError: (e) => toast.error(getApiError(e, "Could not assign delivery partner")),
+  });
+
+  const confirmPayment = useMutation({
+    mutationFn: (id: string) => apiPatch<Order>(`/orders/${id}/payment`, { payment_status: "paid" }),
+    onSuccess: (updated) => {
+      toast.success(`Payment verified for #${updated.number}`);
+      void qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+    onError: (e) => toast.error(getApiError(e, "Could not verify payment")),
+  });
+
+  const saveTracking = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { partner_name?: string; partner_phone?: string; live_location_url?: string };
+    }) => apiPatch<Order>(`/orders/${id}/tracking`, payload),
+    onSuccess: (updated) => {
+      toast.success(`Live WhatsApp tracking saved for #${updated.number}`);
+      void qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+    onError: (e) => toast.error(getApiError(e, "Could not save tracking info")),
   });
 
   // Menu creation state
@@ -322,9 +348,12 @@ export default function AdminDashboard() {
       <NavigationHeader />
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.25em] text-primary">One-Thumb Kitchen Mode</p>
-            <h1 className="font-heading text-3xl font-black tracking-tight text-foreground">Kitchen HQ</h1>
+          <div className="flex items-center gap-3">
+            <BrandLogo className="size-11 rounded-full border border-primary/40 shadow-md" />
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-primary">One-Thumb Kitchen Mode</p>
+              <h1 className="font-heading text-3xl font-black tracking-tight text-foreground">Kitchen HQ</h1>
+            </div>
           </div>
           {effectiveSettings && (
             <Button
@@ -371,6 +400,8 @@ export default function AdminDashboard() {
               partners={partners}
               onAdvanceStatus={(id, status) => updateOrderStatus.mutate({ id, status })}
               onAssignRider={(id, partnerId) => assignRider.mutate({ id, partnerId })}
+              onConfirmPayment={(id) => confirmPayment.mutate(id)}
+              onSaveTracking={(id, payload) => saveTracking.mutate({ id, payload })}
               onToggleSoldOut={(item) =>
                 updateDish.mutate({ id: item.id, patch: { is_available: !item.is_available } })
               }
@@ -553,7 +584,7 @@ export default function AdminDashboard() {
                   <div className="grid gap-1.5">
                     <Label>UPI ID</Label>
                     <Input
-                      value={effectiveSettings.upi_id}
+                      value={effectiveSettings.upi_id || OFFICIAL_UPI_ID}
                       onChange={(e) => setSettingsDraft((d) => ({ ...d, upi_id: e.target.value }))}
                     />
                   </div>
@@ -578,7 +609,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="grid gap-1.5">
-                    <Label>Free delivery above (₹)</Label>
+                    <Label>Free delivery above (₹, 0 = flat fee)</Label>
                     <Input
                       type="number"
                       value={effectiveSettings.free_delivery_above}
@@ -598,10 +629,10 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="grid gap-1.5 sm:col-span-2">
-                    <Label>Kitchen address</Label>
+                    <Label>Google Maps Kitchen Location URL</Label>
                     <Input
-                      value={effectiveSettings.address}
-                      onChange={(e) => setSettingsDraft((d) => ({ ...d, address: e.target.value }))}
+                      value={effectiveSettings.location_url ?? KITCHEN_LOCATION_URL}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, location_url: e.target.value }))}
                     />
                   </div>
                   <div className="sm:col-span-2">

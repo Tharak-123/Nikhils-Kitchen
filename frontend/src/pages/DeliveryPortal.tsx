@@ -150,10 +150,11 @@ export default function DeliveryPortal() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-xs text-muted-foreground">
-                        {PAYMENT_LABELS[order.payment_method] ?? order.payment_method}
+                        {PAYMENT_LABELS[order.payment_app || order.payment_method] ?? "Online UPI"} ·{" "}
+                        {order.payment_status === "paid" ? "Paid Online" : "UTR Submitted"}
                       </p>
                       <p className="tabular-nums font-mono text-lg font-bold text-primary">
-                        Collect {inr(order.total)}
+                        Order Value {inr(order.total)}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">

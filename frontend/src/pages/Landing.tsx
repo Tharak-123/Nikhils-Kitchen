@@ -2,16 +2,25 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useScroll, useTransform } from "motion/react";
-import { Bike, ChefHat, Radar, UtensilsCrossed } from "lucide-react";
+import { Bike, ChefHat, ExternalLink, MapPin, Phone, Radar, UtensilsCrossed } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import BrandLogo from "@/components/BrandLogo";
 import DeveloperSheet from "@/components/DeveloperSheet";
 import DishBottomSheet from "@/components/DishBottomSheet";
 import LiveActivityPill from "@/components/LiveActivityPill";
+import RewardsSection from "@/components/RewardsSection";
 import TiltFoodCard from "@/components/TiltFoodCard";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import NavigationHeader from "@/components/NavigationHeader";
 import { DEVELOPER_CONFIG } from "@/data/developerConfig";
 import { apiGet } from "@/lib/api";
+import {
+  BRAND_NAME,
+  BRAND_TAGLINE,
+  CALL_DEVELOPER_DISPLAY,
+  CALL_DEVELOPER_TEL,
+  KITCHEN_LOCATION_URL,
+} from "@/lib/brand";
 import { hapticTap } from "@/lib/haptics";
 import { waLink } from "@/lib/whatsapp";
 import type { KitchenSettings, MenuItem } from "@/lib/types";
@@ -178,6 +187,9 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ── Rewards & Coupons ───────────────────────────────────────── */}
+      <RewardsSection />
+
       {/* ── How it works ────────────────────────────────────────────── */}
       <section className="border-t border-border bg-secondary/25">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
@@ -230,16 +242,28 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <img src="/logo.svg" alt="" className="size-10 rounded-full" />
+              <BrandLogo className="size-11 rounded-full border border-primary/40 shadow-md" />
               <div>
-                <p className="font-heading font-semibold text-foreground">{kitchenName} · &quot;Quality Matters...&quot;</p>
+                <p className="font-heading font-semibold text-foreground">
+                  {kitchenName} · &quot;{BRAND_TAGLINE}&quot;
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Support &amp; Catering: {settings?.support_phone || "7337331372"} (Catering Services Available)
-                  {settings?.address ? ` · ${settings.address}` : ""}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <a
+                href={settings?.location_url || KITCHEN_LOCATION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-directions-btn"
+                className={buttonVariants({ variant: "outline", size: "sm" }) + " gap-1.5 rounded-full"}
+              >
+                <MapPin className="size-3.5 text-primary" />
+                View on Google Maps / Get Directions
+                <ExternalLink className="size-3 opacity-70" />
+              </a>
               {settings?.kitchen_whatsapp && (
                 <WhatsAppButton
                   href={waLink(settings.kitchen_whatsapp, `Hi ${kitchenName}!`)}
@@ -255,9 +279,17 @@ export default function Landing() {
           </div>
 
           <div className="mt-8 flex flex-col items-center gap-3 border-t border-border/60 pt-6 text-center">
-            <p className="text-[11px] text-muted-foreground">
-              © {new Date().getFullYear()} {kitchenName}. All rights reserved.
-            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+              <span>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</span>
+              <a
+                href={CALL_DEVELOPER_TEL}
+                data-testid="footer-call-developer"
+                className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary"
+              >
+                <Phone className="size-3 text-emerald-500" />
+                Call Developer / Tech Support: {CALL_DEVELOPER_DISPLAY}
+              </a>
+            </div>
             <motion.button
               type="button"
               initial={{ opacity: 0, y: 10 }}

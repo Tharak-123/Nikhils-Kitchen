@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, ShoppingBag } from "lucide-react";
 import NavigationHeader from "@/components/NavigationHeader";
 import OrderCard from "@/components/OrderCard";
+import RewardsSection from "@/components/RewardsSection";
 import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
 import { Button } from "@/components/ui/button";
 import { apiGet } from "@/lib/api";
@@ -78,6 +79,10 @@ export default function Orders() {
             ))}
           </div>
         )}
+
+        <div className="mt-12">
+          <RewardsSection compact />
+        </div>
       </main>
     </div>
   );

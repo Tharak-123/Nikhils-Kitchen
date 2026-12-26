@@ -1,12 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
-    <linearGradient id="nk-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F97316"/>
-      <stop offset="100%" stop-color="#EA580C"/>
+    <linearGradient id="nk-crimson" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="100%" stop-color="#991B1B"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="32" fill="#161A22"/>
-  <circle cx="32" cy="32" r="28" fill="none" stroke="url(#nk-grad)" stroke-width="2.5" opacity="0.45"/>
-  <circle cx="34" cy="34" r="15" fill="none" stroke="#F97316" stroke-width="3.5"/>
-  <path d="M16 12v16m-4-16v7m8-7v7m-4 9v24M48 12v40m0-40c-4.5 5.5-6.5 11.5-6.5 18H48" fill="none" stroke="#FDBA74" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/>
+  <rect width="120" height="120" rx="60" fill="#0D0F12"/>
+  <circle cx="60" cy="60" r="54" fill="url(#nk-crimson)"/>
+  <circle cx="60" cy="60" r="47" fill="#0D0F12" opacity="0.22"/>
+  <circle cx="60" cy="60" r="47" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.85"/>
+  <path d="M40 34v28m-6-28v13m12-13v13m-6 15v24M78 34v52m0-52c-7 8-10 17-10 27h10" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6"/>
+  <text x="60" y="102" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="800" letter-spacing="1.2" fill="#FFFFFF">QUALITY MATTERS</text>
 </svg>

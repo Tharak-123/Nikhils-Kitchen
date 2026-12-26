@@ -2,15 +2,39 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { Bike, ChefHat, LogIn, Menu as MenuIcon, Moon, ShoppingBag, ShoppingCart, Sun, UtensilsCrossed } from "lucide-react";
+import {
+  Bike,
+  ChefHat,
+  LogIn,
+  MapPin,
+  Menu as MenuIcon,
+  Moon,
+  Phone,
+  ShoppingBag,
+  ShoppingCart,
+  Sun,
+  UtensilsCrossed,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { AppShow, AppSignInButton, AppUserButton, useAppAuth } from "@/components/auth/ClerkAuthProvider";
+import AnimatedPrice from "@/components/AnimatedPrice";
+import BrandLogo from "@/components/BrandLogo";
 import CartDrawer from "@/components/CartDrawer";
 import { useCart } from "@/components/CartContext";
 import { apiGet } from "@/lib/api";
-import { inr } from "@/lib/format";
+import {
+  BRAND_NAME,
+  BRAND_TAGLINE,
+  CALL_DEVELOPER_DISPLAY,
+  CALL_DEVELOPER_TEL,
+  KITCHEN_LOCATION_URL,
+  SUPPORT_PHONE_DISPLAY,
+} from "@/lib/brand";
 import { hapticTap } from "@/lib/haptics";
+import { useSoundMuted } from "@/lib/soundEffects";
 import { useTheme } from "@/lib/theme";
 import { useMe } from "@/lib/useMe";
 import type { KitchenSettings } from "@/lib/types";
@@ -37,6 +61,7 @@ export default function NavigationHeader() {
   const { role } = useMe();
   const { count, subtotal, lastAddedAt } = useCart();
   const { theme, toggleTheme } = useTheme();
+  const [soundMuted, toggleSoundMuted] = useSoundMuted();
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -50,13 +75,15 @@ export default function NavigationHeader() {
 
   return (
     <header className="ios-glass sticky top-0 z-50 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2.5 px-4 sm:px-6">
         {/* Brand */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5" data-testid="nav-brand-link">
-          <img src="/logo.svg" alt="Nikhil's Cloud Kitchen" className="size-9 rounded-full shadow-lg shadow-primary/20" />
+          <BrandLogo className="size-9 rounded-full border border-primary/40 shadow-lg shadow-primary/20" />
           <span className="hidden flex-col leading-none sm:flex">
-            <span className="font-heading text-sm font-bold tracking-tight text-foreground">Nikhil&apos;s Cloud Kitchen</span>
-            <span className="text-[10px] text-muted-foreground">Quality Matters... · Catering {settings?.support_phone || "7337331372"}</span>
+            <span className="font-heading text-sm font-bold tracking-tight text-foreground">{BRAND_NAME}</span>
+            <span className="text-[10px] text-muted-foreground">
+              {BRAND_TAGLINE} · Catering {settings?.support_phone || SUPPORT_PHONE_DISPLAY}
+            </span>
           </span>
         </Link>
 
@@ -108,7 +135,28 @@ export default function NavigationHeader() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5">
+          {/* Sound Mute / Unmute toggle */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            onClick={() => {
+              hapticTap(8);
+              toggleSoundMuted();
+            }}
+            data-testid="nav-sound-toggle"
+            aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
+            title={soundMuted ? "Sound muted (tap to unmute)" : "Sound effects on"}
+          >
+            {soundMuted ? (
+              <VolumeX className="size-4 text-muted-foreground" />
+            ) : (
+              <Volume2 className="size-4 text-primary" />
+            )}
+          </Button>
+
           {/* Light / Dark mode toggle */}
           <Button
             type="button"
@@ -125,7 +173,7 @@ export default function NavigationHeader() {
           {/* Cart */}
           <motion.div
             key={lastAddedAt}
-            animate={lastAddedAt > 0 ? { scale: [1, 1.18, 0.96, 1] } : undefined}
+            animate={lastAddedAt > 0 ? { scale: [1, 1.2, 0.96, 1] } : undefined}
             transition={{ type: "spring", stiffness: 450, damping: 20 }}
           >
             <Button
@@ -191,7 +239,10 @@ export default function NavigationHeader() {
             </SheetTrigger>
             <SheetContent side="left" className="border-r border-border bg-background">
               <SheetHeader>
-                <SheetTitle className="font-heading">Nikhil&apos;s Cloud Kitchen</SheetTitle>
+                <div className="flex items-center gap-2.5">
+                  <BrandLogo className="size-9 rounded-full border border-primary/40" />
+                  <SheetTitle className="font-heading text-left">{BRAND_NAME}</SheetTitle>
+                </div>
               </SheetHeader>
               <nav className="flex flex-col gap-1 px-4">
                 {LINKS.filter((l) => l.show(isSignedIn ? role : undefined)).map((l) => (
@@ -211,7 +262,26 @@ export default function NavigationHeader() {
                   </button>
                 ))}
               </nav>
-              {settings && <p className="px-4 py-2 text-xs text-muted-foreground">{settings.address}</p>}
+
+              <div className="mt-4 space-y-2 border-t border-border px-4 pt-4 text-xs">
+                <a
+                  href={settings?.location_url || KITCHEN_LOCATION_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 font-medium text-foreground hover:border-primary"
+                >
+                  <MapPin className="size-4 text-primary" />
+                  View on Google Maps / Directions
+                </a>
+                <a
+                  href={CALL_DEVELOPER_TEL}
+                  className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 font-medium text-foreground hover:border-primary"
+                  data-testid="sidebar-call-developer"
+                >
+                  <Phone className="size-4 text-emerald-500" />
+                  Call Developer · {CALL_DEVELOPER_DISPLAY}
+                </a>
+              </div>
             </SheetContent>
           </Sheet>
         </div>
@@ -225,7 +295,7 @@ export default function NavigationHeader() {
           key={`pill-${lastAddedAt}`}
           type="button"
           initial={{ y: 60, opacity: 0 }}
-          animate={{ y: 0, opacity: 1, scale: lastAddedAt > 0 ? [1, 1.05, 1] : 1 }}
+          animate={{ y: 0, opacity: 1, scale: lastAddedAt > 0 ? [1, 1.06, 1] : 1 }}
           transition={{ type: "spring", stiffness: 320, damping: 24 }}
           onClick={() => {
             hapticTap(10);
@@ -238,7 +308,9 @@ export default function NavigationHeader() {
             <ShoppingCart className="size-4" />
             {count} item{count > 1 ? "s" : ""}
           </span>
-          <span className="tabular-nums font-mono font-semibold">{inr(subtotal)} · View plate</span>
+          <span className="flex items-center gap-1.5 font-mono font-semibold">
+            <AnimatedPrice value={subtotal} className="text-primary-foreground" /> · View plate
+          </span>
         </motion.button>
       )}
     </header>

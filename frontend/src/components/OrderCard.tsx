@@ -1,18 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Phone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ExternalLink, Navigation, Phone } from "lucide-react";
+import AnimatedPrice from "@/components/AnimatedPrice";
+import BrandLogo from "@/components/BrandLogo";
 import OrderTimeline from "@/components/OrderTimeline";
 import StatusBadge from "@/components/StatusBadge";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { apiGet, apiPatch, ApiError } from "@/lib/api";
+import { BRAND_NAME } from "@/lib/brand";
 import { fmtDateTime, inr, PAYMENT_LABELS } from "@/lib/format";
 import { hapticTap } from "@/lib/haptics";
 import { waLink, waMessages } from "@/lib/whatsapp";
 import type { KitchenSettings, Order } from "@/lib/types";
 
-/** Customer-facing order card: live timeline + WhatsApp ping to the kitchen. */
+/** Customer-facing order card: live timeline + WhatsApp live tracking & ping. */
 export default function OrderCard({ order }: { order: Order }) {
   const qc = useQueryClient();
   const { data: settings } = useQuery({
@@ -33,17 +36,26 @@ export default function OrderCard({ order }: { order: Order }) {
     },
   });
 
-  const kitchenName = settings?.kitchen_name ?? "Nikhil's Cloud Kitchen";
+  const kitchenName = settings?.kitchen_name ?? BRAND_NAME;
   const effectiveEta = (settings?.eta_minutes ?? 35) + (settings?.busy_mode ? 10 : 0);
+  const liveTrackingHref = order.live_location_url?.trim()
+    ? order.live_location_url.trim()
+    : waLink(
+        order.partner_phone || settings?.kitchen_whatsapp || "918309355542",
+        waMessages.trackDeliveryPing(order, kitchenName),
+      );
 
   return (
     <Card className="gap-4 rounded-[24px] border-border bg-card/90 shadow-md">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="tabular-nums font-mono text-sm font-semibold text-primary" data-testid={`order-card-number-${order.number}`}>
-            #{order.number}
-          </p>
-          <p className="tabular-nums text-xs text-muted-foreground">{fmtDateTime(order.created_at)}</p>
+        <div className="flex items-center gap-2.5">
+          <BrandLogo className="size-8 rounded-full border border-border" />
+          <div>
+            <p className="tabular-nums font-mono text-sm font-semibold text-primary" data-testid={`order-card-number-${order.number}`}>
+              #{order.number}
+            </p>
+            <p className="tabular-nums text-xs text-muted-foreground">{fmtDateTime(order.created_at)}</p>
+          </div>
         </div>
         <StatusBadge status={order.status} />
       </CardHeader>
@@ -78,13 +90,27 @@ export default function OrderCard({ order }: { order: Order }) {
 
         <OrderTimeline status={order.status} createdAt={order.created_at} etaMinutes={effectiveEta} />
 
+        {order.status === "out_for_delivery" && (
+          <a
+            href={liveTrackingHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => hapticTap(10)}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-bold text-black shadow-md"
+          >
+            <Navigation className="size-3.5" />
+            Track Delivery Boy Live on WhatsApp
+            <ExternalLink className="size-3" />
+          </a>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-muted-foreground">
-            {PAYMENT_LABELS[order.payment_method]} ·{" "}
+            {PAYMENT_LABELS[order.payment_app || order.payment_method] ?? "Online UPI"} ·{" "}
             <span className={order.payment_status === "paid" ? "text-emerald-500" : "text-amber-500"}>
-              {order.payment_status === "paid" ? "paid" : "due on delivery"}
+              {order.payment_status === "paid" ? "paid" : "UTR submitted"}
             </span>
-            <span className="tabular-nums ml-2 font-mono text-base font-semibold text-foreground">{inr(order.total)}</span>
+            <AnimatedPrice value={order.total} className="ml-2 text-base text-foreground" popOnChange={false} />
           </div>
           <div className="flex gap-2">
             {settings?.kitchen_whatsapp && (

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ADDON_OPTIONS, PORTION_OPTIONS, type DishCustomization, type MenuItem } from "@/lib/types";
 import { hapticTap } from "@/lib/haptics";
+import { playSuccessPopSound } from "@/lib/soundEffects";
 
 export interface CartLine {
   lineKey: string;
@@ -17,15 +18,18 @@ interface CartValue {
   lines: CartLine[];
   count: number;
   subtotal: number;
+  couponCode: string | null;
   lastAddedAt: number;
   add: (item: MenuItem, custom?: DishCustomization, qtyToAdd?: number) => void;
   setQty: (keyOrItemId: string, qty: number) => void;
   remove: (keyOrItemId: string) => void;
+  applyCoupon: (code: string | null) => void;
   clear: () => void;
 }
 
 const CartContext = createContext<CartValue | null>(null);
 const STORAGE_KEY = "nk_cart_v2";
+const COUPON_KEY = "nk_coupon_v1";
 
 export function computeUnitPrice(item: MenuItem, custom?: DishCustomization): number {
   const matchedVariant = custom?.variant
@@ -75,6 +79,13 @@ function hydrateLines(): CartLine[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(hydrateLines);
+  const [couponCode, setCouponCode] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(COUPON_KEY);
+    } catch {
+      return null;
+    }
+  });
   const [lastAddedAt, setLastAddedAt] = useState(0);
 
   useEffect(() => {
@@ -85,14 +96,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [lines]);
 
+  useEffect(() => {
+    try {
+      if (couponCode) localStorage.setItem(COUPON_KEY, couponCode);
+      else localStorage.removeItem(COUPON_KEY);
+    } catch {
+      // ignore
+    }
+  }, [couponCode]);
+
   const value = useMemo<CartValue>(
     () => ({
       lines,
       count: lines.reduce((n, l) => n + l.qty, 0),
       subtotal: lines.reduce((n, l) => n + l.qty * l.unitPrice, 0),
+      couponCode,
       lastAddedAt,
       add: (item, custom, qtyToAdd = 1) => {
         hapticTap(10);
+        playSuccessPopSound();
         setLastAddedAt(Date.now());
         const resolvedVariant =
           custom?.variant ?? (item.variants && item.variants.length > 0 ? item.variants[0].label : undefined);
@@ -137,9 +159,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
         hapticTap(10);
         setLines((prev) => prev.filter((l) => l.lineKey !== keyOrItemId && l.item.id !== keyOrItemId));
       },
-      clear: () => setLines([]),
+      applyCoupon: (code) => {
+        hapticTap(10);
+        if (code) playSuccessPopSound();
+        setCouponCode(code ? code.toUpperCase() : null);
+      },
+      clear: () => {
+        setLines([]);
+        setCouponCode(null);
+      },
     }),
-    [lines, lastAddedAt],
+    [lines, couponCode, lastAddedAt],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

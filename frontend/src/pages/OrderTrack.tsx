@@ -1,7 +1,21 @@
+import { useEffect, useRef } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
 import { toast } from "sonner";
-import { ArrowLeft, Bike, Loader2, MapPin, Phone, QrCode } from "lucide-react";
+import {
+  ArrowLeft,
+  Bike,
+  ExternalLink,
+  Gift,
+  Loader2,
+  MapPin,
+  Navigation,
+  Phone,
+  QrCode,
+} from "lucide-react";
+import AnimatedPrice from "@/components/AnimatedPrice";
+import BrandLogo from "@/components/BrandLogo";
 import NavigationHeader from "@/components/NavigationHeader";
 import OrderTimeline from "@/components/OrderTimeline";
 import StatusBadge from "@/components/StatusBadge";
@@ -10,15 +24,22 @@ import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet, apiPatch, ApiError } from "@/lib/api";
+import { BRAND_NAME, KITCHEN_LOCATION_URL, OFFICIAL_UPI_ID } from "@/lib/brand";
 import { fmtDateTime, inr, PAYMENT_LABELS } from "@/lib/format";
 import { hapticTap } from "@/lib/haptics";
+import {
+  playDeliveredSound,
+  playOutForDeliverySound,
+  playPreparingSound,
+} from "@/lib/soundEffects";
 import { waLink, waMessages } from "@/lib/whatsapp";
-import type { KitchenSettings, Order } from "@/lib/types";
+import type { KitchenSettings, Order, OrderStatus } from "@/lib/types";
 
 export default function OrderTrack() {
   const { orderId } = useParams<{ orderId: string }>();
   const { isLoaded, isSignedIn } = useAppAuth();
   const qc = useQueryClient();
+  const prevStatusRef = useRef<OrderStatus | null>(null);
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -32,6 +53,18 @@ export default function OrderTrack() {
     enabled: isLoaded && isSignedIn && !!orderId,
     refetchInterval: 5000,
   });
+
+  // Customer status-change sound effects
+  useEffect(() => {
+    if (!order) return;
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = order.status;
+    if (prev && prev !== order.status) {
+      if (order.status === "preparing") playPreparingSound();
+      if (order.status === "out_for_delivery") playOutForDeliverySound();
+      if (order.status === "delivered") playDeliveredSound();
+    }
+  }, [order]);
 
   const cancel = useMutation({
     mutationFn: () => apiPatch<Order>(`/orders/${orderId}/status`, { status: "cancelled" }),
@@ -55,8 +88,17 @@ export default function OrderTrack() {
   }
   if (!isSignedIn) return <Navigate to="/sign-in" replace />;
 
-  const kitchenName = settings?.kitchen_name ?? "Nikhil's Cloud Kitchen";
+  const kitchenName = settings?.kitchen_name ?? BRAND_NAME;
   const effectiveEta = (settings?.eta_minutes ?? 35) + (settings?.busy_mode ? 10 : 0);
+
+  const liveTrackingHref = order
+    ? order.live_location_url?.trim()
+      ? order.live_location_url.trim()
+      : waLink(
+          order.partner_phone || settings?.kitchen_whatsapp || "918309355542",
+          waMessages.trackDeliveryPing(order, kitchenName),
+        )
+    : "";
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -75,19 +117,81 @@ export default function OrderTrack() {
           </div>
         ) : (
           <div className="mt-6 space-y-6">
+            {/* Unlocked Loyalty / Voucher Banner */}
+            {order.loyalty_reward_unlocked && (
+              <motion.div
+                initial={{ scale: 0.92, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 280, damping: 20 }}
+                className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-primary/10 to-amber-500/15 px-5 py-4 shadow-lg"
+                data-testid="loyalty-unlock-banner"
+              >
+                <Gift className="size-6 shrink-0 text-amber-400" />
+                <div>
+                  <p className="font-heading text-sm font-bold text-foreground">Reward Unlocked! 🎉</p>
+                  <p className="text-xs text-muted-foreground">{order.loyalty_reward_unlocked}</p>
+                </div>
+              </motion.div>
+            )}
+
             <Card className="rounded-[28px] border-border bg-card shadow-xl">
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="tabular-nums font-mono text-sm font-semibold text-primary">Order #{order.number}</p>
-                  <CardTitle className="mt-0.5 font-heading text-2xl text-foreground">Live order tracker</CardTitle>
-                  <p className="tabular-nums text-xs text-muted-foreground">Placed {fmtDateTime(order.created_at)}</p>
+                <div className="flex items-center gap-3">
+                  <BrandLogo className="size-11 rounded-full border border-primary/40 shadow-sm" />
+                  <div>
+                    <p className="tabular-nums font-mono text-sm font-semibold text-primary">
+                      Order #{order.number}
+                    </p>
+                    <CardTitle className="mt-0.5 font-heading text-2xl text-foreground">
+                      Live order tracker
+                    </CardTitle>
+                    <p className="tabular-nums text-xs text-muted-foreground">
+                      Placed {fmtDateTime(order.created_at)}
+                    </p>
+                  </div>
                 </div>
                 <StatusBadge status={order.status} />
               </CardHeader>
               <CardContent className="space-y-6">
                 <OrderTimeline status={order.status} createdAt={order.created_at} etaMinutes={effectiveEta} />
 
-                {order.partner_name && (
+                {/* Prominent WhatsApp Live Delivery Tracking when Out for Delivery */}
+                {order.status === "out_for_delivery" && (
+                  <motion.div
+                    initial={{ y: 8, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#25D366]/45 bg-[#25D366]/10 p-4"
+                    data-testid="whatsapp-live-tracking-box"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="flex items-center gap-2 text-sm font-bold text-foreground">
+                        <Bike className="size-4 text-[#25D366]" />
+                        {order.partner_name
+                          ? `${order.partner_name} is on the way!`
+                          : "Your order is out for delivery!"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {order.live_location_url
+                          ? "Live location link attached by the kitchen."
+                          : "Tap to message your delivery partner for live WhatsApp location."}
+                      </p>
+                    </div>
+                    <a
+                      href={liveTrackingHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => hapticTap(10)}
+                      data-testid="track-delivery-whatsapp-btn"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-xs font-bold text-black shadow-lg shadow-emerald-900/25 transition-transform hover:scale-[1.02]"
+                    >
+                      <Navigation className="size-3.5" />
+                      Track Delivery Boy Live on WhatsApp
+                      <ExternalLink className="size-3" />
+                    </a>
+                  </motion.div>
+                )}
+
+                {order.partner_name && order.status !== "out_for_delivery" && (
                   <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm">
                     <span className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300">
                       <Bike className="size-4" />
@@ -110,36 +214,55 @@ export default function OrderTrack() {
                       {order.customer_phone}
                     </p>
                     {order.note && <p className="text-xs text-amber-500">Note: {order.note}</p>}
+                    <a
+                      href={settings?.location_url || KITCHEN_LOCATION_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      View Kitchen on Google Maps / Directions →
+                    </a>
                   </div>
 
                   <div className="space-y-2 rounded-2xl border border-border bg-secondary/35 p-4 text-sm">
-                    <p className="font-heading font-semibold text-foreground">Payment &amp; bill</p>
+                    <p className="font-heading font-semibold text-foreground">Online Payment &amp; Receipt</p>
                     <p className="text-xs text-muted-foreground">
-                      {PAYMENT_LABELS[order.payment_method] ?? order.payment_method} ·{" "}
+                      {PAYMENT_LABELS[order.payment_app || order.payment_method] ?? "Online UPI"} ·{" "}
                       <span className={order.payment_status === "paid" ? "text-emerald-500" : "text-amber-500"}>
-                        {order.payment_status === "paid" ? "Paid" : "Due on delivery"}
+                        {order.payment_status === "paid" ? "Verified Paid" : "UTR Submitted"}
                       </span>
                     </p>
-                    {order.payment_method === "upi" && settings?.upi_id && (
-                      <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-                        <QrCode className="size-4 text-primary" />
-                        <span>
-                          UPI ID: <strong className="font-mono text-foreground">{settings.upi_id}</strong>
-                        </span>
-                      </div>
+                    {order.utr && (
+                      <p className="font-mono text-xs text-foreground">
+                        UTR / Ref: <strong>{order.utr}</strong>
+                      </p>
                     )}
+                    <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+                      <QrCode className="size-4 text-primary" />
+                      <span>
+                        UPI ID: <strong className="font-mono text-foreground">{settings?.upi_id || OFFICIAL_UPI_ID}</strong>
+                      </span>
+                    </div>
                     <div className="space-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
                       <div className="flex justify-between">
                         <span>Subtotal</span>
                         <span className="tabular-nums font-mono">{inr(order.subtotal)}</span>
                       </div>
+                      {order.discount > 0 && (
+                        <div className="flex justify-between text-emerald-500">
+                          <span>Discount ({order.coupon_code || "Reward"})</span>
+                          <span className="tabular-nums font-mono">−{inr(order.discount)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between">
                         <span>Delivery fee</span>
-                        <span className="tabular-nums font-mono">{order.delivery_fee === 0 ? "FREE" : inr(order.delivery_fee)}</span>
+                        <span className="tabular-nums font-mono">
+                          {order.delivery_fee === 0 ? "FREE" : inr(order.delivery_fee)}
+                        </span>
                       </div>
                       <div className="flex justify-between pt-1 text-sm font-semibold text-foreground">
                         <span>Total</span>
-                        <span className="tabular-nums font-mono text-primary">{inr(order.total)}</span>
+                        <AnimatedPrice value={order.total} className="text-primary" />
                       </div>
                     </div>
                   </div>

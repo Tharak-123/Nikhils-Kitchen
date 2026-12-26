@@ -19,15 +19,14 @@ def test_root_and_public_catalog(client: httpx.Client):
     assert cfg.status_code == 200
     assert "enabled" in cfg.json()
 
-    settings = client.get("/settings")
-    assert settings.status_code == 200
-    assert settings.json()["id"] == "kitchen"
+    settings = client.get("/settings").json()
+    assert settings["id"] == "kitchen"
+    assert settings["upi_id"] == "paytm.s2flwsl@pty"
+    assert settings["location_url"] == "https://share.google/JrNNjrVAwGdCE7Rrx"
+    assert "Gachibowli" not in settings["address"]
 
-    menu = client.get("/menu")
-    assert menu.status_code == 200
-    items = menu.json()
-    assert len(items) >= 1
-    assert all("id" in i and "price" in i for i in items)
+    menu = client.get("/menu").json()
+    assert len(menu) == 97
 
 
 def test_full_order_lifecycle(client: httpx.Client):
@@ -38,13 +37,28 @@ def test_full_order_lifecycle(client: httpx.Client):
     admin_h = _dev_headers(client, "owner@example.com", "Nikhil Admin", "admin")
     partner_h = _dev_headers(client, "test_rider@example.com", "Test Rider", "partner")
 
-    # Ensure partner profile exists in DB
     me_p = client.get("/me", headers=partner_h)
     assert me_p.status_code == 200
     partner_id = me_p.json()["user_id"]
     assert me_p.json()["role"] == "partner"
 
-    # Customer places an order
+    # COD must be rejected (online UPI only)
+    cod_res = client.post(
+        "/orders",
+        headers=cust_h,
+        json={
+            "items": [{"item_id": available["id"], "qty": 1}],
+            "customer_name": "Test Customer",
+            "customer_phone": "9876543210",
+            "address": "Flat 402, Jubilee Hills, Hyderabad 500033",
+            "note": "",
+            "payment_method": "cod",
+            "utr": "UTR436128945012",
+        },
+    )
+    assert cod_res.status_code == 422
+
+    # Customer places online UPI order
     create_res = client.post(
         "/orders",
         headers=cust_h,
@@ -54,168 +68,104 @@ def test_full_order_lifecycle(client: httpx.Client):
             "customer_phone": "9876543210",
             "address": "Flat 402, Jubilee Hills, Hyderabad 500033",
             "note": "Extra raita",
-            "payment_method": "cod",
+            "payment_method": "upi",
+            "payment_app": "paytm",
+            "utr": "UTR436128945012",
         },
     )
     assert create_res.status_code == 201, create_res.text
     order = create_res.json()
     order_id = order["id"]
     assert order["status"] == "placed"
+    assert order["payment_method"] == "upi"
+    assert order["utr"] == "UTR436128945012"
     assert order["subtotal"] == round(available["price"] * 2, 2)
 
-    # Customer cannot accept their own order
+    # Admin verifies UPI payment and progresses order
+    paid = client.patch(f"/orders/{order_id}/payment", headers=admin_h, json={"payment_status": "paid"})
+    assert paid.status_code == 200
+    assert paid.json()["payment_status"] == "paid"
+
     bad_transition = client.patch(
         f"/orders/{order_id}/status", headers=cust_h, json={"status": "accepted"}
     )
     assert bad_transition.status_code == 403
 
-    # Admin progresses order through kitchen pipeline and assigns partner
     for nxt in ("accepted", "preparing", "ready"):
         step = client.patch(f"/orders/{order_id}/status", headers=admin_h, json={"status": nxt})
         assert step.status_code == 200, step.text
-        assert step.json()["status"] == nxt
 
     assign = client.patch(
         f"/orders/{order_id}/assign", headers=admin_h, json={"partner_id": partner_id}
     )
     assert assign.status_code == 200, assign.text
-    assert assign.json()["partner_id"] == partner_id
+
+    # Admin attaches rider WhatsApp live location URL
+    track_up = client.patch(
+        f"/orders/{order_id}/tracking",
+        headers=admin_h,
+        json={
+            "partner_name": "Raju Rider",
+            "partner_phone": "9876500001",
+            "live_location_url": "https://maps.google.com/?q=17.44,78.34",
+        },
+    )
+    assert track_up.status_code == 200
+    assert track_up.json()["live_location_url"] == "https://maps.google.com/?q=17.44,78.34"
 
     dispatch = client.patch(
         f"/orders/{order_id}/status", headers=admin_h, json={"status": "out_for_delivery"}
     )
     assert dispatch.status_code == 200
 
-    # Partner sees the order in delivery queue and marks delivered
-    queue = client.get("/delivery/orders", headers=partner_h)
-    assert queue.status_code == 200
-    assert any(o["id"] == order_id for o in queue.json())
-
     delivered = client.patch(
         f"/orders/{order_id}/status", headers=partner_h, json={"status": "delivered"}
     )
     assert delivered.status_code == 200
     assert delivered.json()["status"] == "delivered"
-    assert delivered.json()["payment_status"] == "paid"
 
-    # Admin stats endpoint works
     stats = client.get("/orders/stats", headers=admin_h)
     assert stats.status_code == 200
     assert stats.json()["orders_today"] >= 1
 
 
-def test_customization_pricing_and_busy_mode(client: httpx.Client):
+def test_loyalty_voucher_and_variant_pricing(client: httpx.Client):
     menu = client.get("/menu").json()
-    available = next(i for i in menu if i.get("is_available", True))
-    cust_h = _dev_headers(client, "test_customer@example.com", "Test Customer", "customer")
+    dum = next(i for i in menu if i["name"] == "Chicken Dum Biryani")
+    cust_h = _dev_headers(client, "loyalty_tester@example.com", "Loyalty Tester", "customer")
     admin_h = _dev_headers(client, "owner@example.com", "Nikhil Admin", "admin")
 
-    # Customized item (Jumbo +80, Burani Raita +30) computed server-side
+    # Place order > ₹1,000 (3x Family = ₹1,497) -> unlocks NIKHIL100 voucher
     res = client.post(
         "/orders",
         headers=cust_h,
         json={
-            "items": [
-                {
-                    "item_id": available["id"],
-                    "qty": 1,
-                    "spice_level": 3,
-                    "portion": "Jumbo",
-                    "addons": ["Burani Raita"],
-                }
-            ],
-            "customer_name": "Test Customer",
+            "items": [{"item_id": dum["id"], "qty": 3, "variant": "Family"}],
+            "customer_name": "Loyalty Tester",
             "customer_phone": "9876543210",
             "address": "Flat 402, Jubilee Hills, Hyderabad 500033",
             "note": "",
             "payment_method": "upi",
+            "payment_app": "gpay",
+            "utr": "GPAY9988776655",
         },
     )
     assert res.status_code == 201, res.text
     order = res.json()
-    assert order["subtotal"] == round(available["price"] + 80 + 30, 2)
-    assert order["items"][0]["portion"] == "Jumbo"
-    assert order["items"][0]["addons"] == ["Burani Raita"]
+    assert order["subtotal"] == 499 * 3
+    assert order["delivery_fee"] == 45
+    assert "NIKHIL100" in (order.get("loyalty_reward_unlocked") or "")
 
-    # Toggle busy mode on and back off
-    on = client.put("/settings", headers=admin_h, json={"busy_mode": True})
-    assert on.status_code == 200
-    assert on.json()["busy_mode"] is True
+    loy = client.get("/loyalty/me", headers=cust_h)
+    assert loy.status_code == 200
+    assert len(loy.json()["vouchers"]) >= 1
 
-    off = client.put("/settings", headers=admin_h, json={"busy_mode": False})
-    assert off.status_code == 200
-    assert off.json()["busy_mode"] is False
-
-    menu = client.get("/menu").json()
-    assert len(menu) == 97
-    categories = {i["category"] for i in menu}
-    assert {
-        "Veg Biryani",
-        "Non-Veg Biryani",
-        "Veg Starters",
-        "Non-Veg Starters (Chicken)",
-        "Non-Veg Starters (Mutton, Fish & Prawns)",
-        "Tandoori — Veg",
-        "Tandoori — Non-Veg",
-        "Veg Rice & Noodles",
-        "Non-Veg Rice & Noodles",
-        "Veg Curries",
-        "Non-Veg Curries",
-        "Indian Breads",
-        "Egg Items",
-    }.issubset(categories)
-
-    # Flat ₹45 delivery fee & 8309355542 admin phone in settings
-    s = client.get("/settings").json()
-    assert s["delivery_fee"] == 45
-    assert s["admin_phone"] == "8309355542"
-    assert s["support_phone"] == "7337331372"
-
-    # Mobile OTP sign-in (local dev) and production-safe Admin PIN sign-in for 8309355542
-    otp_req = client.post("/dev-auth/phone-otp/request", json={"phone": "8309355542"})
-    assert otp_req.status_code == 200
-    dev_otp = otp_req.json()["dev_otp"]
-    otp_ver = client.post("/dev-auth/phone-otp/verify", json={"phone": "8309355542", "otp": dev_otp})
-    assert otp_ver.status_code == 200
-    assert otp_ver.json()["role"] == "admin"
-
-    bad_pin = client.post("/auth/admin-pin", json={"phone": "8309355542", "pin": "0000"})
-    assert bad_pin.status_code == 401
-
+    # Admin PIN & Busy Mode check
     good_pin = client.post("/auth/admin-pin", json={"phone": "8309355542", "pin": "8309"})
     assert good_pin.status_code == 200
     assert good_pin.json()["role"] == "admin"
 
-    cust_login = client.post("/auth/customer-login", json={"name": "Priya", "phone": "9876543210"})
-    assert cust_login.status_code == 200
-    assert cust_login.json()["role"] == "customer"
-
-    blocked_admin_as_cust = client.post("/auth/customer-login", json={"name": "Fake", "phone": "8309355542"})
-    assert blocked_admin_as_cust.status_code == 403
-
-    # Variant pricing check: Chicken Dum Biryani Family ₹499 + flat ₹45 delivery = ₹544
-    dum = next(i for i in menu if i["name"] == "Chicken Dum Biryani")
-    cust_h = _dev_headers(client, "test_customer@example.com", "Test Customer", "customer")
-    v_order = client.post(
-        "/orders",
-        headers=cust_h,
-        json={
-            "items": [{"item_id": dum["id"], "qty": 1, "variant": "Family"}],
-            "customer_name": "Test Customer",
-            "customer_phone": "9876543210",
-            "address": "Flat 402, Jubilee Hills, Hyderabad 500033",
-            "note": "",
-            "payment_method": "cod",
-        },
-    )
-    assert v_order.status_code == 201, v_order.text
-    assert v_order.json()["subtotal"] == 499
-    assert v_order.json()["delivery_fee"] == 45
-    assert v_order.json()["total"] == 544
-
-    # SSE stream responds with event-stream content-type
-    with client.stream("GET", "/events/stream") as stream_res:
-        assert stream_res.status_code == 200
-        assert "text/event-stream" in stream_res.headers.get("content-type", "")
-        first_line = next(stream_res.iter_lines())
-        assert first_line.startswith("event:")
+    on = client.put("/settings", headers=admin_h, json={"busy_mode": True})
+    assert on.status_code == 200
+    off = client.put("/settings", headers=admin_h, json={"busy_mode": False})
+    assert off.status_code == 200

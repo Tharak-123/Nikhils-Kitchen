@@ -1,6 +1,7 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { Flame, Minus, Plus, SlidersHorizontal } from "lucide-react";
+import AnimatedPrice from "@/components/AnimatedPrice";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/CartContext";
 import { useFlyToCart } from "@/components/FlyToCartLayer";
@@ -171,9 +172,18 @@ export default function TiltFoodCard({
           <div className="mt-auto flex items-end justify-between gap-2 pt-2">
             <div>
               <div className="tabular-nums font-mono text-base font-bold text-primary">
-                {variants.length > 1
-                  ? `${inr(variants[0].price)} – ${inr(variants[variants.length - 1].price)}`
-                  : inr(item.price)}
+                {variants.length > 1 ? (
+                  <span className={item.is_special ? "price-shine-text" : undefined}>
+                    {inr(variants[0].price)} – {inr(variants[variants.length - 1].price)}
+                  </span>
+                ) : (
+                  <AnimatedPrice
+                    value={item.price}
+                    shine={item.is_special}
+                    pulse={item.is_special}
+                    popOnChange={false}
+                  />
+                )}
               </div>
               {item.spice_level > 0 && (
                 <div className="mt-0.5 flex gap-0.5" title={`Spice level ${item.spice_level}/3`}>

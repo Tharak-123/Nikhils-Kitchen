@@ -5,14 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { Search, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AnimatedPrice from "@/components/AnimatedPrice";
 import ComboTrayBuilder from "@/components/ComboTrayBuilder";
 import DishBottomSheet from "@/components/DishBottomSheet";
 import LiveActivityPill from "@/components/LiveActivityPill";
 import NavigationHeader from "@/components/NavigationHeader";
+import RewardsSection from "@/components/RewardsSection";
 import TiltFoodCard from "@/components/TiltFoodCard";
 import { useCart } from "@/components/CartContext";
 import { apiGet } from "@/lib/api";
-import { inr } from "@/lib/format";
 import { hapticTap } from "@/lib/haptics";
 import type { KitchenSettings, MenuItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -172,6 +173,9 @@ export default function Menu() {
 
         {/* Interactive Build Your Box */}
         {items && items.length > 0 && <ComboTrayBuilder items={items} />}
+
+        {/* Rewards & Coupons */}
+        <RewardsSection compact />
       </main>
 
       {/* Desktop floating cart pill */}
@@ -194,7 +198,7 @@ export default function Menu() {
             className="gap-3 rounded-full px-6 shadow-2xl shadow-primary/35"
           >
             <ShoppingBag className="size-4" />
-            <span className="tabular-nums font-mono font-semibold">{inr(subtotal)}</span>
+            <AnimatedPrice value={subtotal} className="text-primary-foreground" />
             <span className="text-sm opacity-90">· Review plate →</span>
           </Button>
         </motion.div>

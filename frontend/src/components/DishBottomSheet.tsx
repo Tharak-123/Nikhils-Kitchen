@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Flame, Minus, Plus, X } from "lucide-react";
+import AnimatedPrice from "@/components/AnimatedPrice";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/CartContext";
 import { useFlyToCart } from "@/components/FlyToCartLayer";
@@ -156,7 +157,7 @@ export default function DishBottomSheet({ item, onClose }: DishBottomSheetProps)
                   </div>
                   <h2 className="font-heading text-xl font-bold leading-tight text-foreground">{item.name}</h2>
                   <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
-                  <p className="tabular-nums font-mono text-base font-bold text-primary">{inr(basePrice)}</p>
+                  <AnimatedPrice value={basePrice} shine className="text-base" />
                 </div>
               </div>
 

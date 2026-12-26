@@ -29,6 +29,8 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 export const PAYMENT_LABELS: Record<string, string> = {
-  cod: "Cash on delivery",
-  upi: "UPI on delivery",
+  upi: "Online UPI",
+  paytm: "Paytm UPI",
+  gpay: "Google Pay (GPay)",
+  phonepe: "PhonePe UPI",
 };
