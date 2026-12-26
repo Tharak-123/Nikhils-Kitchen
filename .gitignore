@@ -1,0 +1,30 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+backend/.local_db.json
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Node and build output
+node_modules/
+dist/
+dist-ssr/
+frontend/node_modules/
+frontend/dist/
+tests/node_modules/
+tests/test-results/
+tests/playwright-report/
+
+# Local tooling
+.vscode/
+.idea/
+.DS_Store

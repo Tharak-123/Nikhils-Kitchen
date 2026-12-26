@@ -1,0 +1,4 @@
+# Cloudflare Pages routing rules.
+# Uncomment the line below and replace YOUR-RENDER-SERVICE to proxy /api/* through Cloudflare Pages:
+# /api/*  https://YOUR-RENDER-SERVICE.onrender.com/api/:splat  200
+/*  /index.html  200

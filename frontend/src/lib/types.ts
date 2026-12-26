@@ -1,0 +1,152 @@
+// Hand-written mirrors of the backend's Pydantic models (backend/models/*) — nothing
+// infers across the HTTP boundary, so keep these in sync in the same edit.
+
+export type Role = "admin" | "partner" | "customer";
+
+export type OrderStatus =
+  | "placed"
+  | "accepted"
+  | "preparing"
+  | "ready"
+  | "out_for_delivery"
+  | "delivered"
+  | "rejected"
+  | "cancelled";
+
+export type PaymentMethod = "cod" | "upi";
+
+export const PORTION_OPTIONS = [
+  { label: "Regular", surcharge: 0, note: "Standard chef portion" },
+  { label: "Jumbo", surcharge: 80, note: "Extra hearty · serves 1–2" },
+] as const;
+
+export const ADDON_OPTIONS = [
+  { name: "Burani Raita", price: 30 },
+  { name: "Extra Mirchi Ka Salan", price: 35 },
+  { name: "Double Ghee Roast", price: 45 },
+  { name: "Mint Chutney", price: 20 },
+] as const;
+
+export interface MenuVariant {
+  label: string;
+  price: number;
+}
+
+export interface DishCustomization {
+  spice_level?: number;
+  variant?: string;
+  portion?: string;
+  addons?: string[];
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  category: string;
+  image_url: string;
+  is_veg: boolean;
+  is_available: boolean;
+  is_special: boolean;
+  spice_level: number;
+  variants?: MenuVariant[];
+}
+
+// Shape the admin form posts — mirrors MenuItemCreate / MenuItemUpdate.
+export type MenuItemInput = Omit<MenuItem, "id">;
+
+export interface OrderItem {
+  item_id: string;
+  name: string;
+  price: number;
+  qty: number;
+  is_veg: boolean;
+  spice_level?: number | null;
+  variant?: string | null;
+  portion?: string | null;
+  addons?: string[];
+}
+
+export interface Order {
+  id: string;
+  number: number;
+  user_id: string;
+  customer_name: string;
+  customer_phone: string;
+  address: string;
+  note: string;
+  items: OrderItem[];
+  subtotal: number;
+  delivery_fee: number;
+  total: number;
+  payment_method: PaymentMethod;
+  payment_status: "pending" | "paid";
+  status: OrderStatus;
+  partner_id: string | null;
+  partner_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// POST /orders body — mirrors OrderCreate (prices are computed server-side).
+export interface OrderCreateBody {
+  items: {
+    item_id: string;
+    qty: number;
+    spice_level?: number;
+    variant?: string;
+    portion?: string;
+    addons?: string[];
+  }[];
+  customer_name: string;
+  customer_phone: string;
+  address: string;
+  note: string;
+  payment_method: PaymentMethod;
+}
+
+export interface OrderStats {
+  orders_today: number;
+  revenue_today: number;
+  pending_count: number;
+  active_deliveries: number;
+}
+
+export interface KitchenSettings {
+  id: string;
+  kitchen_name: string;
+  tagline: string;
+  kitchen_whatsapp: string;
+  admin_phone?: string;
+  support_phone?: string;
+  upi_id: string;
+  upi_name: string;
+  delivery_fee: number;
+  free_delivery_above: number;
+  kitchen_open: boolean;
+  busy_mode?: boolean;
+  daily_revenue_target?: number;
+  address: string;
+  eta_minutes: number;
+}
+
+export interface Me {
+  user_id: string;
+  role: Role;
+  name: string;
+  email: string;
+  phone: string;
+  env?: string;
+}
+
+export interface UsersResponse {
+  roles: Role[];
+  users: Me[];
+}
+
+// GET /users/{user_id}/role PATCH response
+export interface RoleChange {
+  user_id: string;
+  role: Role;
+}

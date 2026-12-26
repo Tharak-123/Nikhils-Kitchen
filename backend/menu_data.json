@@ -1,0 +1,1155 @@
+[
+  {
+    "category": "Veg Biryani",
+    "name": "Veg Biryani",
+    "price": 99,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 1,
+    "description": "Nikhil's Signature ₹99 aromatic dum veg biryani with saffron basmati and garden veggies.",
+    "image_url": "https://images.pexels.com/photos/12669168/pexels-photo-12669168.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Biryani",
+    "name": "Mushroom Biryani",
+    "price": 99,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Tender button mushrooms slow-cooked in spiced masala and layered with fragrant basmati.",
+    "image_url": "https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Veg Biryani",
+    "name": "Paneer Biryani",
+    "price": 149,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 1,
+    "description": "Charred cottage cheese cubes folded into mint-saffron dum basmati rice.",
+    "image_url": "https://images.pexels.com/photos/8250738/pexels-photo-8250738.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Biryani",
+    "name": "Kaju Biryani",
+    "price": 149,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Rich roasted cashew biryani simmered in ghee, whole spices, and caramelised onions.",
+    "image_url": "https://images.pexels.com/photos/7394819/pexels-photo-7394819.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Biryani",
+    "name": "Spl Biryani",
+    "price": 149,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Chef's special veg biryani loaded with paneer, cashews, and royal dum spices.",
+    "image_url": "https://images.pexels.com/photos/5410400/pexels-photo-5410400.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Chicken Dum Biryani",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Classic Hyderabadi charcoal-sealed dum biryani with succulent spiced chicken.",
+    "image_url": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Full", "price": 199 },
+      { "label": "Family", "price": 499 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Chicken Fry Piece Biryani",
+    "price": 219,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Fragrant basmati rice topped with crispy, fiery Andhra-style fried chicken pieces.",
+    "image_url": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Full", "price": 219 },
+      { "label": "Family", "price": 489 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Lollipop Biryani",
+    "price": 249,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Crispy tossed chicken lollipops served over aromatic masala dum rice.",
+    "image_url": "https://images.pexels.com/photos/7353380/pexels-photo-7353380.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Full", "price": 249 },
+      { "label": "Family", "price": 600 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Mughlai Biryani",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Creamy rich Mughlai-style chicken biryani finished with egg, cashews, and saffron.",
+    "image_url": "https://images.pexels.com/photos/9609861/pexels-photo-9609861.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Full", "price": 249 },
+      { "label": "Family", "price": 549 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Royal Biryani",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Signature royal feast biryani with boneless spiced chicken and rich gravy notes.",
+    "image_url": "https://images.unsplash.com/photo-1642821373181-696a54913e93?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Full", "price": 249 },
+      { "label": "Family", "price": 549 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Prawns Biryani",
+    "price": 279,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Coastal-spiced juicy prawns folded into saffron basmati with curry leaves.",
+    "image_url": "https://images.pexels.com/photos/1624487/pexels-photo-1624487.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Full", "price": 279 },
+      { "label": "Family", "price": 649 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Fish Biryani",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Pan-seared boneless fish fillets layered in fragrant mint and spice dum rice.",
+    "image_url": "https://images.pexels.com/photos/12737656/pexels-photo-12737656.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Full", "price": 219 },
+      { "label": "Family", "price": 549 }
+    ]
+  },
+  {
+    "category": "Non-Veg Biryani",
+    "name": "Mutton Fry Piece Biryani",
+    "price": 400,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 3,
+    "description": "Slow-roasted tender mutton fry pieces layered with smoky ghee-kissed basmati.",
+    "image_url": "https://images.pexels.com/photos/4439740/pexels-photo-4439740.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Full", "price": 400 },
+      { "label": "Family", "price": 849 }
+    ]
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Manchurian / Chilli / 65",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crispy veg bites wok-tossed in your choice of Manchurian, Chilli, or 65 masala.",
+    "image_url": "https://images.pexels.com/photos/29173114/pexels-photo-29173114.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Majestic / Pepper",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Hyderabadi-style creamy spicy Majestic or cracked black-pepper veg starter.",
+    "image_url": "https://images.pexels.com/photos/20422133/pexels-photo-20422133.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Paneer Starter",
+    "price": 159,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Golden-seared paneer tossed with bell peppers, garlic, and signature spice glaze.",
+    "image_url": "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Mushroom Starter",
+    "price": 139,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crisp-fried mushrooms glazed in garlicky Indo-Chinese chilli sauce.",
+    "image_url": "https://images.pexels.com/photos/5949903/pexels-photo-5949903.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Kaju Starter",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Crunchy roasted cashews tossed in curry-leaf butter and pepper masala.",
+    "image_url": "https://images.pexels.com/photos/4110251/pexels-photo-4110251.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Baby Corn Starter",
+    "price": 149,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crispy battered baby corn spears wok-tossed with spring onions and chilli.",
+    "image_url": "https://images.pexels.com/photos/8969237/pexels-photo-8969237.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Starters",
+    "name": "Gobi Starter",
+    "price": 129,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Street-favorite crispy cauliflower florets in tangy spiced Manchurian glaze.",
+    "image_url": "https://images.pexels.com/photos/9609844/pexels-photo-9609844.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Chicken Manchurian / Chilli / 65 / Majestic / Pepper",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Juicy boneless chicken prepared in your favorite spicy South/Indo-Chinese style.",
+    "image_url": "https://images.pexels.com/photos/2673353/pexels-photo-2673353.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Signature Chicken",
+    "price": 219,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Nikhil's house-special marinated chicken starter with smoky roasted spices.",
+    "image_url": "https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Chicken Mughlai",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Rich Mughlai-spiced chicken bites finished with egg, cream, and mild aromatics.",
+    "image_url": "https://images.pexels.com/photos/6210959/pexels-photo-6210959.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Chicken Lollipop (5 Pcs)",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Five crispy Frenched chicken winglets glazed in fiery schezwan garlic sauce.",
+    "image_url": "https://images.pexels.com/photos/60616/fried-chicken-chicken-fried-crunchy-60616.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Chicken Wingstry",
+    "price": 159,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crispy spiced chicken wings tossed with garlic, pepper, and smoky glaze.",
+    "image_url": "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Dragon Chicken",
+    "price": 199,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Crispy chicken strips wok-tossed with red chillies, cashews, and smoky sauce.",
+    "image_url": "https://images.pexels.com/photos/2994900/pexels-photo-2994900.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Cream Chicken",
+    "price": 229,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Velvety pan-tossed chicken coated in rich spiced cream and roasted garlic.",
+    "image_url": "https://images.pexels.com/photos/20408432/pexels-photo-20408432.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Hot Garlic Chicken",
+    "price": 199,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Bold burnt-garlic and red-chilli wok-tossed chicken starter.",
+    "image_url": "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Chicken)",
+    "name": "Chicken Ghee Roast",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 3,
+    "description": "Fiery Kundapur-style roasted chicken slow-cooked in pure ghee and curry leaves.",
+    "image_url": "https://images.pexels.com/photos/5410410/pexels-photo-5410410.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Mutton Roast",
+    "price": 349,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 3,
+    "description": "Tender slow-cooked mutton pan-roasted with caramelised onions and coastal spices.",
+    "image_url": "https://images.pexels.com/photos/2233729/pexels-photo-2233729.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Mutton Ghee Roast",
+    "price": 349,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 3,
+    "description": "Succulent mutton cuts roasted in pure desi ghee with fiery red masala.",
+    "image_url": "https://images.pexels.com/photos/12842255/pexels-photo-12842255.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Mutton Pepper",
+    "price": 349,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Cracked Tellicherry black-pepper and curry-leaf tossed tender mutton fry.",
+    "image_url": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Apollo Fish",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Hyderabadi signature boneless fish tossed with green chillies, curry leaves, and garlic.",
+    "image_url": "https://images.pexels.com/photos/262959/pexels-photo-262959.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Chilli Fish",
+    "price": 199,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crisp boneless fish cubes tossed with peppers, onions, and spicy soy-chilli sauce.",
+    "image_url": "https://images.pexels.com/photos/3763847/pexels-photo-3763847.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Fish Finger",
+    "price": 199,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Golden crumb-fried fish strips served crisp with tangy spiced dip.",
+    "image_url": "https://images.pexels.com/photos/1352270/pexels-photo-1352270.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Prawns Roast",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Juicy prawns pan-roasted in bold coastal spice masala and curry leaves.",
+    "image_url": "https://images.pexels.com/photos/725992/pexels-photo-725992.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Butter Garlic Prawns",
+    "price": 249,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 1,
+    "description": "Plump prawns seared in rich herb butter, roasted garlic, and crushed pepper.",
+    "image_url": "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Chilli Prawns",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Wok-seared prawns coated in zesty red chilli, ginger, and spring onion glaze.",
+    "image_url": "https://images.pexels.com/photos/566345/pexels-photo-566345.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Loose Prawns",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crispy golden-fried prawns tossed dry with cracked spices, garlic, and chillies.",
+    "image_url": "https://images.pexels.com/photos/3296279/pexels-photo-3296279.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Starters (Mutton, Fish & Prawns)",
+    "name": "Prawns 65",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "South Indian style crispy Prawns 65 tempered with curry leaves and red chilli.",
+    "image_url": "https://images.pexels.com/photos/699953/pexels-photo-699953.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Tandoori — Veg",
+    "name": "Paneer Tikka",
+    "price": 199,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Char-grilled yogurt-spiced cottage cheese skewers with mint chutney.",
+    "image_url": "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Tandoori — Veg",
+    "name": "Mushroom Tikka",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Ember-roasted tandoori mushrooms marinated in ajwain and smoky spices.",
+    "image_url": "https://images.pexels.com/photos/1267320/pexels-photo-1267320.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Tangidi Kabab",
+    "price": 229,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Juicy marinated chicken drumsticks charred to perfection in the clay tandoor.",
+    "image_url": "https://images.pexels.com/photos/9646846/pexels-photo-9646846.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Half", "price": 229 },
+      { "label": "Full", "price": 449 }
+    ]
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Kalmi Kabab",
+    "price": 229,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Silky cashew-and-yogurt marinated chicken legs roasted over glowing coals.",
+    "image_url": "https://images.pexels.com/photos/2611917/pexels-photo-2611917.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Half", "price": 229 },
+      { "label": "Full", "price": 449 }
+    ]
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Tandoori Chicken",
+    "price": 229,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Overnight yogurt-and-spice marinated bone-in chicken smoked in the tandoor.",
+    "image_url": "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Half", "price": 229 },
+      { "label": "Full", "price": 449 }
+    ]
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Chicken Tikka",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Boneless chicken morsels char-grilled on skewers with smoky red masala.",
+    "image_url": "https://images.unsplash.com/photo-1524239077444-27413e763bba?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Half", "price": 249 }
+    ]
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Malai Kabab",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 0,
+    "description": "Melt-in-mouth cream, cheese, and cardamom marinated tender chicken kababs.",
+    "image_url": "https://images.pexels.com/photos/2233730/pexels-photo-2233730.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Half", "price": 249 }
+    ]
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Prawns Tikka",
+    "price": 289,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Tandoor-charred jumbo prawns marinated in ajwain, lime, and roasted spices.",
+    "image_url": "https://images.pexels.com/photos/8697540/pexels-photo-8697540.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Half", "price": 289 }
+    ]
+  },
+  {
+    "category": "Tandoori — Non-Veg",
+    "name": "Fish Tikka",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Tender boneless fish fillets roasted in the tandoor with mustard & carom.",
+    "image_url": "https://images.pexels.com/photos/725991/pexels-photo-725991.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Half", "price": 249 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Veg",
+    "price": 99,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Wok-tossed aromatic veg fried rice or street-style noodles with crisp veggies.",
+    "image_url": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Rice", "price": 99 },
+      { "label": "Noodles", "price": 99 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Gobi",
+    "price": 119,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crispy gobi tossed in high-flame wok fried rice or hakka noodles.",
+    "image_url": "https://images.pexels.com/photos/3926133/pexels-photo-3926133.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 119 },
+      { "label": "Noodles", "price": 119 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Jeera Rice / Tomato Rice",
+    "price": 99,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Fragrant cumin-tempered basmati Jeera Rice or tangy spiced Tomato Rice.",
+    "image_url": "https://images.pexels.com/photos/723198/pexels-photo-723198.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Paneer",
+    "price": 149,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Golden paneer cubes tossed in smoky wok rice or noodles.",
+    "image_url": "https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 149 },
+      { "label": "Noodles", "price": 149 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Mushroom",
+    "price": 119,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Savory stir-fried mushrooms tossed through fragrant rice or noodles.",
+    "image_url": "https://images.pexels.com/photos/1437267/pexels-photo-1437267.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 119 },
+      { "label": "Noodles", "price": 119 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Kaju",
+    "price": 149,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Ghee-roasted cashews tossed with aromatic rice or noodles.",
+    "image_url": "https://images.pexels.com/photos/2456435/pexels-photo-2456435.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 149 },
+      { "label": "Noodles", "price": 149 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Szechwan / Chilli / Garlic",
+    "price": 149,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Fiery wok-tossed rice or noodles with house Szechwan chilli-garlic sauce.",
+    "image_url": "https://images.pexels.com/photos/2347311/pexels-photo-2347311.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 149 },
+      { "label": "Noodles", "price": 149 }
+    ]
+  },
+  {
+    "category": "Veg Rice & Noodles",
+    "name": "Special Veg",
+    "price": 159,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Loaded chef's special veg rice or noodles with paneer, mushrooms, and cashews.",
+    "image_url": "https://images.pexels.com/photos/1907228/pexels-photo-1907228.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 159 },
+      { "label": "Noodles", "price": 159 }
+    ]
+  },
+  {
+    "category": "Non-Veg Rice & Noodles",
+    "name": "Egg",
+    "price": 119,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "High-flame wok-tossed double egg fried rice or street noodles.",
+    "image_url": "https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 119 },
+      { "label": "Noodles", "price": 119 }
+    ]
+  },
+  {
+    "category": "Non-Veg Rice & Noodles",
+    "name": "Chicken",
+    "price": 149,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Smoky wok-tossed chicken fried rice or hakka noodles with spring onions.",
+    "image_url": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Rice", "price": 149 },
+      { "label": "Noodles", "price": 149 }
+    ]
+  },
+  {
+    "category": "Non-Veg Rice & Noodles",
+    "name": "Szechwan / Chilli / Garlic Chicken",
+    "price": 149,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Fiery Szechwan chilli-garlic chicken wok-tossed with rice or noodles.",
+    "image_url": "https://images.pexels.com/photos/2664216/pexels-photo-2664216.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 149 },
+      { "label": "Noodles", "price": 149 }
+    ]
+  },
+  {
+    "category": "Non-Veg Rice & Noodles",
+    "name": "Prawns",
+    "price": 169,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Juicy wok-seared prawns tossed in fragrant fried rice or noodles.",
+    "image_url": "https://images.pexels.com/photos/699953/pexels-photo-699953.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 169 },
+      { "label": "Noodles", "price": 169 }
+    ]
+  },
+  {
+    "category": "Non-Veg Rice & Noodles",
+    "name": "Special Non-Veg",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 2,
+    "description": "Chef's special non-veg rice or noodles loaded with chicken, prawns, and egg.",
+    "image_url": "https://images.pexels.com/photos/2097090/pexels-photo-2097090.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Rice", "price": 199 },
+      { "label": "Noodles", "price": 199 }
+    ]
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Paneer Butter Masala",
+    "price": 199,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 1,
+    "description": "Soft paneer cubes simmered in rich tomato-cashew butter gravy.",
+    "image_url": "https://images.pexels.com/photos/10508207/pexels-photo-10508207.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Paneer Kadai",
+    "price": 199,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Paneer and bell peppers tossed in roasted coriander-tomato kadai masala.",
+    "image_url": "https://images.pexels.com/photos/9609838/pexels-photo-9609838.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Paneer Chatpat",
+    "price": 199,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Tangy, zesty paneer curry spiked with amchur and crushed whole spices.",
+    "image_url": "https://images.pexels.com/photos/2474661/pexels-photo-2474661.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Kaju Paneer",
+    "price": 199,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 1,
+    "description": "Velvety curry combining golden roasted cashews and tender cottage cheese.",
+    "image_url": "https://images.unsplash.com/photo-1631452180539-96aca7d48617?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Mushroom Masala",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Button mushrooms simmered in spiced onion-tomato restaurant gravy.",
+    "image_url": "https://images.pexels.com/photos/5410401/pexels-photo-5410401.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Mushroom Kadai",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Mushrooms and capsicum wok-simmered in freshly ground kadai spices.",
+    "image_url": "https://images.pexels.com/photos/5410402/pexels-photo-5410402.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Mushroom Kolhapuri",
+    "price": 159,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Fiery Kolhapuri-style coconut and red-chilli mushroom curry.",
+    "image_url": "https://images.pexels.com/photos/7625056/pexels-photo-7625056.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Kaju Masala",
+    "price": 199,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Roasted whole cashews simmered in a rich, creamy saffron-spiced gravy.",
+    "image_url": "https://images.pexels.com/photos/1435735/pexels-photo-1435735.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Kaju Kadai",
+    "price": 199,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crunchy cashews and bell peppers cooked in fragrant kadai gravy.",
+    "image_url": "https://images.pexels.com/photos/12737657/pexels-photo-12737657.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Kaju Roast",
+    "price": 199,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Rich semi-dry roasted cashew masala tempered with ghee and spices.",
+    "image_url": "https://images.pexels.com/photos/4110251/pexels-photo-4110251.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Veg Curries",
+    "name": "Tomato Curry",
+    "price": 70,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Homestyle Andhra-style tangy slow-simmered tomato curry.",
+    "image_url": "https://images.pexels.com/photos/539451/pexels-photo-539451.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Boneless Chicken Curry",
+    "price": 149,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Tender boneless chicken simmered in rich house-spiced onion-tomato gravy.",
+    "image_url": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80",
+    "variants": [
+      { "label": "Standard", "price": 149 },
+      { "label": "Full", "price": 219 }
+    ]
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Rayalaseema Chicken",
+    "price": 199,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 3,
+    "description": "Fiery Rayalaseema-style chicken curry with roasted red chillies and garlic.",
+    "image_url": "https://images.pexels.com/photos/674574/pexels-photo-674574.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Standard", "price": 199 },
+      { "label": "Boneless", "price": 219 }
+    ]
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Butter Chicken",
+    "price": 149,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 1,
+    "description": "Char-grilled chicken simmered in velvety butter-tomato makhani gravy.",
+    "image_url": "https://images.pexels.com/photos/20408432/pexels-photo-20408432.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": [
+      { "label": "Standard", "price": 149 },
+      { "label": "Boneless", "price": 219 }
+    ]
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Chicken Kadai",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Succulent chicken cooked with bell peppers and pounded coriander seeds.",
+    "image_url": "https://images.pexels.com/photos/9609848/pexels-photo-9609848.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Chicken Curry (Spl)",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Nikhil's rich special-spiced chicken curry with egg and cashew finish.",
+    "image_url": "https://images.pexels.com/photos/2474661/pexels-photo-2474661.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Chicken Mughlai",
+    "price": 249,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Royal creamy Mughlai chicken gravy enriched with almonds, cashews, and saffron.",
+    "image_url": "https://images.pexels.com/photos/7625056/pexels-photo-7625056.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Punjabi Chicken",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Hearty dhaba-style Punjabi chicken curry with ginger juliennes and garam masala.",
+    "image_url": "https://images.pexels.com/photos/5410410/pexels-photo-5410410.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Hyderabadi Chicken",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Authentic Nizami green-herb, mint, and roasted-spice chicken curry.",
+    "image_url": "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Chicken Kolhapuri",
+    "price": 199,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Spicy Maharashtrian-style roasted coconut and red-chilli chicken curry.",
+    "image_url": "https://images.pexels.com/photos/2679501/pexels-photo-2679501.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Fish Curry",
+    "price": 199,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Coastal tamarind and curry-leaf simmered fresh fish curry.",
+    "image_url": "https://images.pexels.com/photos/262959/pexels-photo-262959.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Prawns Curry",
+    "price": 219,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Juicy prawns cooked in aromatic spiced onion-tomato coastal gravy.",
+    "image_url": "https://images.pexels.com/photos/725992/pexels-photo-725992.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Mutton Curry",
+    "price": 299,
+    "is_veg": false,
+    "is_special": true,
+    "spice_level": 3,
+    "description": "Slow-simmered bone-in mutton in rich Andhra-style spiced gravy.",
+    "image_url": "https://images.pexels.com/photos/2233729/pexels-photo-2233729.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Non-Veg Curries",
+    "name": "Mutton Masala",
+    "price": 299,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 3,
+    "description": "Thick, rich roasted-spice mutton masala ideal with naan or biryani.",
+    "image_url": "https://images.pexels.com/photos/12842255/pexels-photo-12842255.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Butter Naan",
+    "price": 35,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 0,
+    "description": "Pillow-soft tandoor-baked leavened flatbread brushed generously with butter.",
+    "image_url": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Garlic Naan",
+    "price": 40,
+    "is_veg": true,
+    "is_special": true,
+    "spice_level": 0,
+    "description": "Tandoor-charred naan topped with roasted minced garlic, cilantro, and butter.",
+    "image_url": "https://images.pexels.com/photos/2474658/pexels-photo-2474658.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Masala Roti",
+    "price": 25,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Whole-wheat tandoori roti dusted with aromatic kitchen masala.",
+    "image_url": "https://images.pexels.com/photos/9797029/pexels-photo-9797029.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Plain Naan",
+    "price": 30,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 0,
+    "description": "Classic crisp-edged, fluffy clay-tandoor naan.",
+    "image_url": "https://images.pexels.com/photos/12737912/pexels-photo-12737912.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Kulcha",
+    "price": 30,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 0,
+    "description": "Flaky tandoor-baked Amritsari-style kulcha flatbread.",
+    "image_url": "https://images.pexels.com/photos/1117862/pexels-photo-1117862.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Butter Roti",
+    "price": 35,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 0,
+    "description": "Whole-wheat tandoori roti finished with melted salted butter.",
+    "image_url": "https://images.pexels.com/photos/9797029/pexels-photo-9797029.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Indian Breads",
+    "name": "Butter Kulcha",
+    "price": 35,
+    "is_veg": true,
+    "is_special": false,
+    "spice_level": 0,
+    "description": "Warm, flaky kulcha generously glazed with melted butter.",
+    "image_url": "https://images.pexels.com/photos/1117862/pexels-photo-1117862.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Egg Items",
+    "name": "Omelette",
+    "price": 50,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 1,
+    "description": "Fluffy double-egg masala omelette with onions, green chillies, and coriander.",
+    "image_url": "https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=900&q=80",
+    "variants": []
+  },
+  {
+    "category": "Egg Items",
+    "name": "Egg Bhurji",
+    "price": 60,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Street-style spiced scrambled eggs cooked with onions, tomatoes, and butter.",
+    "image_url": "https://images.pexels.com/photos/566566/pexels-photo-566566.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Egg Items",
+    "name": "Egg Manchurian / Chilli",
+    "price": 149,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crispy battered boiled-egg pieces wok-tossed in spicy Manchurian or Chilli sauce.",
+    "image_url": "https://images.pexels.com/photos/793765/pexels-photo-793765.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  },
+  {
+    "category": "Egg Items",
+    "name": "Eggballs",
+    "price": 149,
+    "is_veg": false,
+    "is_special": false,
+    "spice_level": 2,
+    "description": "Crisp golden spiced egg bites tossed with herbs and tangy house masala.",
+    "image_url": "https://images.pexels.com/photos/824635/pexels-photo-824635.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "variants": []
+  }
+]

@@ -1,0 +1,208 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Outfit Variable", var(--font-sans);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans Variable", "Geist Variable", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono Variable", monospace;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Light Mode — Creamy off-white surfaces with deep crimson brand accent */
+:root {
+    --background: #FAF7F2;
+    --foreground: #18181B;
+    --card: #FFFFFF;
+    --card-foreground: #18181B;
+    --popover: #FFFFFF;
+    --popover-foreground: #18181B;
+    --primary: #C81E1E;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F2ECE1;
+    --secondary-foreground: #18181B;
+    --muted: #EFE9DD;
+    --muted-foreground: #666057;
+    --accent: #F4EFE6;
+    --accent-foreground: #18181B;
+    --destructive: #DC2626;
+    --border: #E5DDD0;
+    --input: #DDD4C6;
+    --ring: #DC2626;
+    --chart-1: #C81E1E;
+    --chart-2: #10B981;
+    --chart-3: #F59E0B;
+    --chart-4: #3B82F6;
+    --chart-5: #FB923C;
+    --radius: 0.75rem;
+    --sidebar: #F5EFE4;
+    --sidebar-foreground: #18181B;
+    --sidebar-primary: #C81E1E;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #EAE2D4;
+    --sidebar-accent-foreground: #18181B;
+    --sidebar-border: #E5DDD0;
+    --sidebar-ring: #DC2626;
+    --brand-crimson: #C81E1E;
+    --brand-ember: #EA580C;
+    --surface-glass: rgba(255, 255, 255, 0.76);
+}
+
+/* Dark Mode — Warm charcoal surfaces with deep crimson & ember accents */
+.dark {
+    --background: #0D0F12;
+    --foreground: #F5F7FA;
+    --card: #161A22;
+    --card-foreground: #F9FAFB;
+    --popover: #161A22;
+    --popover-foreground: #F5F7FA;
+    --primary: #DC2626;
+    --primary-foreground: #FFFFFF;
+    --secondary: #1F2430;
+    --secondary-foreground: #F5F7FA;
+    --muted: #1F2430;
+    --muted-foreground: #9CA3AF;
+    --accent: #1F2430;
+    --accent-foreground: #F5F7FA;
+    --destructive: #EF4444;
+    --border: #272E3F;
+    --input: #272E3F;
+    --ring: #DC2626;
+    --chart-1: #DC2626;
+    --chart-2: #10B981;
+    --chart-3: #F59E0B;
+    --chart-4: #60A5FA;
+    --chart-5: #FB923C;
+    --sidebar: #101319;
+    --sidebar-foreground: #F5F7FA;
+    --sidebar-primary: #DC2626;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #1F2430;
+    --sidebar-accent-foreground: #F5F7FA;
+    --sidebar-border: #272E3F;
+    --sidebar-ring: #DC2626;
+    --brand-crimson: #E11D48;
+    --brand-ember: #F97316;
+    --surface-glass: rgba(22, 26, 34, 0.78);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased transition-colors duration-200;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-glass {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: var(--surface-glass);
+}
+
+.glass {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: var(--surface-glass);
+  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 28s linear infinite;
+}
+
+@keyframes steam-rise {
+  0% {
+    transform: translateY(6px) scale(0.92);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-16px) scale(1.12);
+    opacity: 0;
+  }
+}
+
+.animate-steam-1 {
+  animation: steam-rise 2.4s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+.animate-steam-2 {
+  animation: steam-rise 2.4s cubic-bezier(0.32, 0.72, 0, 1) 0.7s infinite;
+}
+
+.animate-steam-3 {
+  animation: steam-rise 2.4s cubic-bezier(0.32, 0.72, 0, 1) 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-steam-1,
+  .animate-steam-2,
+  .animate-steam-3,
+  .animate-pulse {
+    animation: none !important;
+  }
+}

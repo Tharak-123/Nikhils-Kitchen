@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: nikhils-kitchen-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: nikhils_kitchen
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_PHONE
+        value: "8309355542"
+      - key: ADMIN_PIN
+        sync: false
+      - key: ADMIN_EMAIL
+        value: owner@example.com
+      - key: ALLOW_DEV_AUTH
+        value: "false"
+      - key: DEV_AUTH_SECRET
+        generateValue: true
+      - key: APP_TZ
+        value: Asia/Kolkata
