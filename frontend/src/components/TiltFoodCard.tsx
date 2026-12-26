@@ -38,7 +38,7 @@ export default function TiltFoodCard({
   const ref = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const { lines, add, setQty } = useCart();
-  const { triggerFly } = useFlyToCart();
+  const { triggerFly, triggerRemoveBlast } = useFlyToCart();
 
   const matchingLines = lines.filter((l) => l.item.id === item.id);
   const totalQty = matchingLines.reduce((sum, l) => sum + l.qty, 0);
@@ -241,6 +241,9 @@ export default function TiltFoodCard({
                         whileTap={{ scale: 0.86 }}
                         onClick={() => {
                           hapticTap(8);
+                          if (defaultLine.qty <= 1) {
+                            triggerRemoveBlast(thumbRef.current, previewImg, item.name);
+                          }
                           setQty(defaultLine.lineKey, defaultLine.qty - 1);
                         }}
                         data-testid={`food-card-dec-${item.id}`}

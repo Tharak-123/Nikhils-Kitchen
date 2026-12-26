@@ -238,6 +238,102 @@ export function playHiluxDriveSound(direction: "down" | "up", durationSec = 4.2)
   });
 }
 
+/** Add to Cart: Punchy Hilux zoom + pleasant "order loaded" drop-off chime. */
+export function playHiluxCartAddSound(): void {
+  withAudioContext((ctx) => {
+    try {
+      const now = ctx.currentTime;
+      const eng = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      eng.type = "sawtooth";
+      eng.frequency.setValueAtTime(118, now);
+      eng.frequency.exponentialRampToValueAtTime(245, now + 0.36);
+      eng.frequency.exponentialRampToValueAtTime(140, now + 0.68);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.linearRampToValueAtTime(950, now + 0.36);
+      filter.frequency.linearRampToValueAtTime(340, now + 0.68);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+      eng.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      eng.start(now);
+      eng.stop(now + 0.75);
+
+      // Order loaded chime on drop-off
+      playTone(659.25, 0.1, 0.56, "triangle", 0.14);
+      playTone(987.77, 0.18, 0.64, "sine", 0.15);
+    } catch {
+      // ignore
+    }
+  });
+}
+
+/** Delete from Cart: Brief pre-blast rumble + stylized comic turbo-boom explosion sound. */
+export function playHiluxBlastSound(): void {
+  withAudioContext((ctx) => {
+    try {
+      const now = ctx.currentTime;
+      const boomAt = now + 0.11;
+
+      // Short rumble anticipation
+      const preOsc = ctx.createOscillator();
+      const preGain = ctx.createGain();
+      preOsc.type = "sawtooth";
+      preOsc.frequency.setValueAtTime(125, now);
+      preOsc.frequency.exponentialRampToValueAtTime(185, boomAt);
+      preGain.gain.setValueAtTime(0.001, now);
+      preGain.gain.linearRampToValueAtTime(0.1, now + 0.05);
+      preGain.gain.exponentialRampToValueAtTime(0.0001, boomAt);
+      preOsc.connect(preGain);
+      preGain.connect(ctx.destination);
+      preOsc.start(now);
+      preOsc.stop(boomAt + 0.02);
+
+      // Punchy sub-drop thump
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      subOsc.type = "sine";
+      subOsc.frequency.setValueAtTime(190, boomAt);
+      subOsc.frequency.exponentialRampToValueAtTime(42, boomAt + 0.32);
+      subGain.gain.setValueAtTime(0.28, boomAt);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, boomAt + 0.36);
+      subOsc.connect(subGain);
+      subGain.connect(ctx.destination);
+      subOsc.start(boomAt);
+      subOsc.stop(boomAt + 0.38);
+
+      // Crisp filtered noise blast
+      const dur = 0.42;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.13));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const nf = ctx.createBiquadFilter();
+      nf.type = "lowpass";
+      nf.frequency.setValueAtTime(1600, boomAt);
+      nf.frequency.exponentialRampToValueAtTime(220, boomAt + dur);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.22, boomAt);
+      ng.gain.exponentialRampToValueAtTime(0.0001, boomAt + dur);
+      noise.connect(nf);
+      nf.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(boomAt);
+      noise.stop(boomAt + dur + 0.02);
+    } catch {
+      // ignore
+    }
+  });
+}
+
 export function useSoundMuted(): [boolean, () => void] {
   const [muted, setMuted] = useState<boolean>(readMuted);
 
