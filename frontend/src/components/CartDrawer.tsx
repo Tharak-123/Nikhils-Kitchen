@@ -21,9 +21,10 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
   });
 
   const deliveryFeeAmount = settings?.delivery_fee ?? 45;
+  const platformFee = settings?.platform_fee ?? 10.0;
   const freeAbove = settings?.free_delivery_above ?? 0;
   const fee = freeAbove > 0 && subtotal >= freeAbove ? 0 : deliveryFeeAmount;
-  const total = subtotal + fee;
+  const total = subtotal + fee + platformFee;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -137,6 +138,10 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Delivery fee (Flat)</span>
                 <span className="tabular-nums font-mono">{fee === 0 ? "FREE" : inr(fee)}</span>
+              </div>
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>Platform &amp; App Maintenance Fee</span>
+                <span className="tabular-nums font-mono">₹{platformFee.toFixed(2)}</span>
               </div>
               <div className="flex justify-between border-t border-border pt-2 font-heading font-semibold">
                 <span>Total (UPI)</span>

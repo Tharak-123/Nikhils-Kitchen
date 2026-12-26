@@ -18,6 +18,7 @@ SETTINGS = {
     "upi_id": "paytm.s2flwsl@pty",
     "upi_name": "Nikhil's Cloud Kitchen",
     "delivery_fee": 45,
+    "platform_fee": 10.0,
     "free_delivery_above": 0,
     "kitchen_open": True,
     "busy_mode": False,
@@ -39,6 +40,7 @@ async def _sync_catalog(force_menu: bool = False) -> int:
         or existing_settings.get("upi_id") == "nikhilscloudkitchen@upi"
         or "Gachibowli" in str(existing_settings.get("address", ""))
         or not existing_settings.get("location_url")
+        or "platform_fee" not in existing_settings
     )
     if needs_settings_upgrade:
         await db.settings.update_one({"id": "kitchen"}, {"$set": SETTINGS}, upsert=True)

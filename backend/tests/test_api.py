@@ -70,6 +70,8 @@ def test_full_order_lifecycle(client: httpx.Client):
             "items": [{"item_id": available["id"], "qty": 2}],
             "customer_name": "Test Customer",
             "customer_phone": "9876543210",
+            "whatsapp_number": "9876543210",
+            "whatsapp_bill_opt_in": True,
             "address": "Flat 402, Jubilee Hills, Hyderabad 500033",
             "note": "Extra raita",
             "payment_method": "upi",
@@ -84,6 +86,9 @@ def test_full_order_lifecycle(client: httpx.Client):
     assert order["payment_method"] == "upi"
     assert order["utr"] == "UTR436128945012"
     assert order["subtotal"] == round(available["price"] * 2, 2)
+    assert order["platform_fee"] == 10.0
+    assert order["whatsapp_number"] == "919876543210"
+    assert order["whatsapp_bill_opt_in"] is True
 
     # Admin verifies UPI payment and progresses order
     paid = client.patch(f"/orders/{order_id}/payment", headers=admin_h, json={"payment_status": "paid"})
@@ -158,6 +163,8 @@ def test_loyalty_voucher_and_variant_pricing(client: httpx.Client):
     order = res.json()
     assert order["subtotal"] == 499 * 3
     assert order["delivery_fee"] == 45
+    assert order["platform_fee"] == 10.0
+    assert order["total"] == round(499 * 3 + 45 + 10.0, 2)
     assert "NIKHIL100" in (order.get("loyalty_reward_unlocked") or "")
 
     loy = client.get("/loyalty/me", headers=cust_h)

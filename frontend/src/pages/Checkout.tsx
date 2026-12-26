@@ -16,6 +16,7 @@ import AnimatedPrice from "@/components/AnimatedPrice";
 import BrandLogo from "@/components/BrandLogo";
 import NavigationHeader from "@/components/NavigationHeader";
 import SlideToOrder from "@/components/SlideToOrder";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useCart } from "@/components/CartContext";
 import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,8 @@ export default function Checkout() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [whatsappOptIn, setWhatsappOptIn] = useState(true);
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [paymentApp, setPaymentApp] = useState<PaymentApp>("paytm");
@@ -66,6 +69,7 @@ export default function Checkout() {
   const [qrFallback, setQrFallback] = useState(false);
   const [touchedName, setTouchedName] = useState(false);
   const [touchedPhone, setTouchedPhone] = useState(false);
+  const [touchedWhatsapp, setTouchedWhatsapp] = useState(false);
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -86,9 +90,16 @@ export default function Checkout() {
   useEffect(() => {
     if (!touchedPhone && me?.phone) setPhone(me.phone);
   }, [me, touchedPhone]);
+  useEffect(() => {
+    if (!touchedWhatsapp && (me?.phone || phone)) {
+      const cleaned = (me?.phone || phone).replace(/\D/g, "").slice(-10);
+      if (cleaned) setWhatsappNumber(cleaned);
+    }
+  }, [me, phone, touchedWhatsapp]);
 
   const upiId = settings?.upi_id || OFFICIAL_UPI_ID;
   const baseFee = settings?.delivery_fee ?? 45;
+  const platformFee = settings?.platform_fee ?? 10.0;
   const sixthEligible = !!(loyalty?.next_is_sixth && subtotal > 1000);
 
   let discount = 0;
@@ -110,7 +121,7 @@ export default function Checkout() {
     activePromoLabel = "FREEDEL (Free Delivery)";
   }
 
-  const total = Math.max(0, subtotal - discount) + fee;
+  const total = Math.max(0, subtotal - discount) + fee + platformFee;
 
   const place = useMutation({
     mutationFn: (body: OrderCreateBody) => apiPost<Order>("/orders", body),
@@ -156,6 +167,10 @@ export default function Checkout() {
     if (lines.length === 0 || place.isPending) return;
     if (name.trim().length < 2) return toast.error("Please add your name");
     if (phone.replace(/\D/g, "").length < 10) return toast.error("Please add a valid 10-digit phone number");
+    const waTenDigits = whatsappNumber.replace(/\D/g, "");
+    if (waTenDigits.length !== 10) {
+      return toast.error("Please enter a valid 10-digit WhatsApp mobile number (+91)");
+    }
     if (address.trim().length < 10) return toast.error("Please add your full delivery address");
     if (utr.trim().length < 6) {
       return toast.error("Please enter your UPI Transaction ID / 12-digit UTR after paying");
@@ -171,6 +186,8 @@ export default function Checkout() {
       })),
       customer_name: name,
       customer_phone: phone,
+      whatsapp_number: `91${waTenDigits}`,
+      whatsapp_bill_opt_in: whatsappOptIn,
       address,
       note,
       payment_method: "upi",
@@ -270,7 +287,7 @@ export default function Checkout() {
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="co-phone">Phone (WhatsApp)</Label>
+                    <Label htmlFor="co-phone">Calling Phone</Label>
                     <Input
                       id="co-phone"
                       value={phone}
@@ -282,6 +299,38 @@ export default function Checkout() {
                       inputMode="tel"
                       data-testid="checkout-input-phone"
                     />
+                  </div>
+                  <div className="grid gap-2 sm:col-span-2">
+                    <Label htmlFor="co-whatsapp">
+                      WhatsApp Mobile Number (for Itemized Bill &amp; Live Tracking){" "}
+                      <span className="text-primary">*</span>
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-10 shrink-0 items-center rounded-xl border border-border bg-secondary px-3 font-mono text-sm font-semibold text-foreground">
+                        +91
+                      </span>
+                      <Input
+                        id="co-whatsapp"
+                        value={whatsappNumber}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+                          setWhatsappNumber(digits);
+                          setTouchedWhatsapp(true);
+                        }}
+                        placeholder="10-digit WhatsApp mobile number"
+                        inputMode="numeric"
+                        maxLength={10}
+                        data-testid="checkout-input-whatsapp"
+                      />
+                    </div>
+                    <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                      <Checkbox
+                        checked={whatsappOptIn}
+                        onCheckedChange={(v) => setWhatsappOptIn(v === true)}
+                        data-testid="checkout-whatsapp-optin"
+                      />
+                      <span>Send my itemized bill &amp; live updates on WhatsApp.</span>
+                    </label>
                   </div>
                   <div className="grid gap-2 sm:col-span-2">
                     <Label htmlFor="co-address">Delivery address</Label>
@@ -476,6 +525,10 @@ export default function Checkout() {
                       <span>Delivery Fee (Flat)</span>
                       <span className="tabular-nums font-mono">{fee === 0 ? "FREE" : inr(fee)}</span>
                     </div>
+                    <div className="flex justify-between">
+                      <span>Platform &amp; App Maintenance Fee</span>
+                      <span className="tabular-nums font-mono">₹{platformFee.toFixed(2)}</span>
+                    </div>
                     <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
                       <span>Total Payable (UPI)</span>
                       <span data-testid="checkout-total">
@@ -495,7 +548,7 @@ export default function Checkout() {
                     href={`https://wa.me/${(settings?.kitchen_whatsapp || "918309355542").replace(/\D/g, "")}?text=${encodeURIComponent(
                       `Hi ${BRAND_NAME}!\nOnline UPI Order:\n${lines
                         .map((l) => `${l.qty}x ${l.item.name}${l.variant ? ` (${l.variant})` : ""} - ₹${l.unitPrice * l.qty}`)
-                        .join("\n")}\nSubtotal: ₹${subtotal}${discount > 0 ? ` - Discount: ₹${discount}` : ""} + ₹${fee} Delivery = Total: ₹${total}\nUPI Ref/UTR: ${utr || "Pending"}\nName: ${name || "Customer"}\nPhone: ${phone || "-"}\nAddress: ${address || "-"}`,
+                        .join("\n")}\nItem Total: ₹${subtotal}${discount > 0 ? ` - Discount: ₹${discount}` : ""} + Delivery: ₹${fee} + Platform & App Maintenance Fee: ₹${platformFee.toFixed(2)} = Grand Total: ₹${total}\nUPI Ref/UTR: ${utr || "Pending"}\nName: ${name || "Customer"}\nPhone: ${phone || "-"}\nWhatsApp: +91${whatsappNumber || "-"}\nAddress: ${address || "-"}`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

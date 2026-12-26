@@ -77,12 +77,15 @@ export interface Order {
   user_id: string;
   customer_name: string;
   customer_phone: string;
+  whatsapp_number?: string | null;
+  whatsapp_bill_opt_in?: boolean;
   address: string;
   note: string;
   items: OrderItem[];
   subtotal: number;
   discount: number;
   delivery_fee: number;
+  platform_fee?: number;
   total: number;
   coupon_code?: string | null;
   loyalty_reward_unlocked?: string | null;
@@ -111,6 +114,8 @@ export interface OrderCreateBody {
   }[];
   customer_name: string;
   customer_phone: string;
+  whatsapp_number?: string;
+  whatsapp_bill_opt_in?: boolean;
   address: string;
   note: string;
   payment_method: PaymentMethod;
@@ -154,6 +159,7 @@ export interface KitchenSettings {
   upi_id: string;
   upi_name: string;
   delivery_fee: number;
+  platform_fee?: number;
   free_delivery_above: number;
   kitchen_open: boolean;
   busy_mode?: boolean;

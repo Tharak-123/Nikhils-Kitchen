@@ -18,6 +18,7 @@ import AnimatedPrice from "@/components/AnimatedPrice";
 import BrandLogo from "@/components/BrandLogo";
 import NavigationHeader from "@/components/NavigationHeader";
 import OrderTimeline from "@/components/OrderTimeline";
+import ReceiptCard from "@/components/ReceiptCard";
 import StatusBadge from "@/components/StatusBadge";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { useAppAuth } from "@/components/auth/ClerkAuthProvider";
@@ -260,6 +261,12 @@ export default function OrderTrack() {
                           {order.delivery_fee === 0 ? "FREE" : inr(order.delivery_fee)}
                         </span>
                       </div>
+                      <div className="flex justify-between">
+                        <span>Platform &amp; App Maintenance Fee</span>
+                        <span className="tabular-nums font-mono">
+                          ₹{(order.platform_fee ?? settings?.platform_fee ?? 10.0).toFixed(2)}
+                        </span>
+                      </div>
                       <div className="flex justify-between pt-1 text-sm font-semibold text-foreground">
                         <span>Total</span>
                         <AnimatedPrice value={order.total} className="text-primary" />
@@ -318,6 +325,9 @@ export default function OrderTrack() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Automated WhatsApp Bill & iOS E-Receipt Preview Card */}
+            <ReceiptCard order={order} settings={settings} />
           </div>
         )}
       </main>

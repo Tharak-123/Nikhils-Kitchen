@@ -28,7 +28,7 @@ import {
   playAdminNewOrderBell,
   playAdminRiderAlert,
 } from "@/lib/soundEffects";
-import { waLink, waMessages } from "@/lib/whatsapp";
+import { customerReceiptWaUrl, waLink, waMessages } from "@/lib/whatsapp";
 import type { KitchenSettings, Me, MenuItem, Order, OrderStats, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -451,11 +451,19 @@ export default function OwnerKitchenBoard({
               )}
 
               <WhatsAppButton
-                href={waLink(o.customer_phone, customerWaMsg)}
+                href={waLink(o.whatsapp_number || o.customer_phone, customerWaMsg)}
                 testid={`admin-whatsapp-customer-${o.id}`}
                 className="min-h-9 rounded-full"
               >
                 Customer
+              </WhatsAppButton>
+
+              <WhatsAppButton
+                href={customerReceiptWaUrl(o, settings)}
+                testid={`admin-whatsapp-bill-${o.id}`}
+                className="min-h-9 rounded-full"
+              >
+                Send Bill to Customer WhatsApp
               </WhatsAppButton>
 
               {partnerPhone && (

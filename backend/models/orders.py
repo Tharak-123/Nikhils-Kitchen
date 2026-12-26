@@ -47,6 +47,8 @@ class OrderCreate(BaseModel):
     items: List[OrderItemIn] = Field(min_length=1, max_length=50)
     customer_name: str = Field(min_length=1, max_length=120)
     customer_phone: str = Field(min_length=10, max_length=15)
+    whatsapp_number: Optional[str] = Field(default=None, max_length=20)
+    whatsapp_bill_opt_in: bool = True
     address: str = Field(min_length=10, max_length=500)
     note: str = Field(default="", max_length=500)
     payment_method: Literal["upi"] = "upi"
@@ -61,12 +63,15 @@ class Order(BaseModel):
     user_id: str
     customer_name: str
     customer_phone: str
+    whatsapp_number: Optional[str] = None
+    whatsapp_bill_opt_in: bool = True
     address: str
     note: str = ""
     items: List[OrderItem]
     subtotal: float
     discount: float = 0.0
     delivery_fee: float
+    platform_fee: float = 10.0
     total: float
     coupon_code: Optional[str] = None
     loyalty_reward_unlocked: Optional[str] = None

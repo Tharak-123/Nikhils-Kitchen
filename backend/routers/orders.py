@@ -216,18 +216,26 @@ async def create_order(body: OrderCreate, member: dict = Depends(current_member)
         if not reward_msg:
             reward_msg = "Nikhil's Cloud Kitchen ₹100 Voucher (NIKHIL100) unlocked for your next order!"
 
-    total = round(max(0.0, subtotal - discount) + delivery_fee, 2)
+    platform_fee = round(float(getattr(settings, "platform_fee", 10.0)), 2)
+    wa_digits = "".join(ch for ch in (body.whatsapp_number or body.customer_phone) if ch.isdigit())
+    if len(wa_digits) == 10:
+        wa_digits = f"91{wa_digits}"
+
+    total = round(max(0.0, subtotal - discount) + delivery_fee + platform_fee, 2)
     order = Order(
         number=await _next_number(),
         user_id=uid,
         customer_name=body.customer_name.strip(),
         customer_phone=body.customer_phone.strip(),
+        whatsapp_number=wa_digits or body.customer_phone.strip(),
+        whatsapp_bill_opt_in=bool(body.whatsapp_bill_opt_in),
         address=body.address.strip(),
         note=body.note.strip(),
         items=items,
         subtotal=subtotal,
         discount=discount,
         delivery_fee=delivery_fee,
+        platform_fee=platform_fee,
         total=total,
         coupon_code=applied_coupon,
         loyalty_reward_unlocked=reward_msg,
