@@ -75,7 +75,7 @@ export default function HiluxSvgVehicle({
             <rect x="27" y="25" width="56" height="56" rx="10" />
           </clipPath>
           <clipPath id={dishClipId}>
-            <circle cx="55" cy="53" r="22" />
+            <circle cx="55" cy="53" r="25" />
           </clipPath>
         </defs>
 
@@ -156,13 +156,13 @@ export default function HiluxSvgVehicle({
         />
         {cargoImageUrl && (
           <g>
-            <circle cx="55" cy="53" r="24" fill="#09090B" stroke="#FBBF24" strokeWidth="2.5" />
+            <circle cx="55" cy="53" r="27.5" fill="#09090B" stroke="#FBBF24" strokeWidth="3" />
             <image
               href={cargoImageUrl}
-              x="33"
-              y="31"
-              width="44"
-              height="44"
+              x="29"
+              y="27"
+              width="52"
+              height="52"
               preserveAspectRatio="xMidYMid slice"
               clipPath={`url(#${dishClipId})`}
             />

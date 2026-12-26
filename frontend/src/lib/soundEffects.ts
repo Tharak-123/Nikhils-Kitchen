@@ -13,6 +13,7 @@ function readMuted(): boolean {
 }
 
 let audioCtx: AudioContext | null = null;
+let masterBus: GainNode | null = null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -24,11 +25,28 @@ function getAudioContext(): AudioContext | null {
   if (!audioCtx) {
     try {
       audioCtx = new Ctor();
+      // Master limiter/compressor + boost so phone & laptop speakers hear punchy, distortion-free SFX
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -12;
+      comp.knee.value = 18;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.16;
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = 1.65;
+      gain.connect(comp);
+      comp.connect(audioCtx.destination);
+      masterBus = gain;
     } catch {
       return null;
     }
   }
   return audioCtx;
+}
+
+function getDestination(ctx: AudioContext): AudioNode {
+  return masterBus ?? ctx.destination;
 }
 
 function withAudioContext(fn: (ctx: AudioContext) => void): void {
@@ -46,7 +64,7 @@ function playTone(
   durationSec: number,
   delaySec = 0,
   type: OscillatorType = "sine",
-  gainPeak = 0.14,
+  gainPeak = 0.25,
 ): void {
   withAudioContext((ctx) => {
     try {
@@ -61,7 +79,7 @@ function playTone(
       gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(getDestination(ctx));
       osc.start(start);
       osc.stop(start + durationSec + 0.02);
     } catch {
@@ -72,104 +90,105 @@ function playTone(
 
 /** Customer: Celebratory chime when order is placed. */
 export function playOrderPlacedSound(): void {
-  playTone(523.25, 0.16, 0.0, "triangle", 0.16);
-  playTone(659.25, 0.18, 0.1, "triangle", 0.16);
-  playTone(783.99, 0.22, 0.2, "triangle", 0.18);
-  playTone(1046.5, 0.35, 0.32, "sine", 0.16);
+  playTone(523.25, 0.16, 0.0, "triangle", 0.26);
+  playTone(659.25, 0.18, 0.1, "triangle", 0.26);
+  playTone(783.99, 0.22, 0.2, "triangle", 0.28);
+  playTone(1046.5, 0.35, 0.32, "sine", 0.26);
 }
 
 /** Customer: Warm notification tone when kitchen starts preparing. */
 export function playPreparingSound(): void {
-  playTone(440, 0.18, 0.0, "sine", 0.13);
-  playTone(554.37, 0.26, 0.14, "sine", 0.14);
+  playTone(440, 0.18, 0.0, "sine", 0.22);
+  playTone(554.37, 0.26, 0.14, "sine", 0.24);
 }
 
 /** Customer: Upbeat alert when rider heads out for delivery. */
 export function playOutForDeliverySound(): void {
-  playTone(587.33, 0.14, 0.0, "triangle", 0.15);
-  playTone(783.99, 0.14, 0.12, "triangle", 0.16);
-  playTone(987.77, 0.28, 0.24, "triangle", 0.18);
+  playTone(587.33, 0.14, 0.0, "triangle", 0.24);
+  playTone(783.99, 0.14, 0.12, "triangle", 0.26);
+  playTone(987.77, 0.28, 0.24, "triangle", 0.28);
 }
 
 /** Customer: Pleasant arrival bell chime when delivered. */
 export function playDeliveredSound(): void {
-  playTone(880, 0.22, 0.0, "sine", 0.18);
-  playTone(1174.66, 0.38, 0.15, "sine", 0.18);
+  playTone(880, 0.22, 0.0, "sine", 0.28);
+  playTone(1174.66, 0.38, 0.15, "sine", 0.28);
 }
 
 /** Customer: Subtle pop when adding dish or applying coupon. */
 export function playSuccessPopSound(): void {
-  playTone(660, 0.09, 0.0, "sine", 0.09);
-  playTone(880, 0.12, 0.06, "sine", 0.1);
+  playTone(660, 0.09, 0.0, "sine", 0.16);
+  playTone(880, 0.12, 0.06, "sine", 0.18);
 }
 
 /** Admin: Loud unmistakable repeating kitchen bell for new incoming orders. */
 export function playAdminNewOrderBell(): void {
-  playTone(1046.5, 0.18, 0.0, "square", 0.16);
-  playTone(1318.5, 0.22, 0.14, "square", 0.16);
-  playTone(1046.5, 0.18, 0.36, "square", 0.16);
-  playTone(1318.5, 0.28, 0.5, "square", 0.18);
+  playTone(1046.5, 0.18, 0.0, "square", 0.26);
+  playTone(1318.5, 0.22, 0.14, "square", 0.26);
+  playTone(1046.5, 0.18, 0.36, "square", 0.26);
+  playTone(1318.5, 0.28, 0.5, "square", 0.28);
 }
 
 /** Admin: Distinct alert chime for rider assigned / reached location. */
 export function playAdminRiderAlert(): void {
-  playTone(783.99, 0.15, 0.0, "triangle", 0.18);
-  playTone(1046.5, 0.25, 0.14, "triangle", 0.18);
+  playTone(783.99, 0.15, 0.0, "triangle", 0.28);
+  playTone(1046.5, 0.25, 0.14, "triangle", 0.28);
 }
 
 /** Admin: Crisp payment confirmation / status tone. */
 export function playAdminConfirmBeep(): void {
-  playTone(698.46, 0.12, 0.0, "sine", 0.15);
-  playTone(932.33, 0.22, 0.11, "sine", 0.15);
+  playTone(698.46, 0.12, 0.0, "sine", 0.24);
+  playTone(932.33, 0.22, 0.11, "sine", 0.24);
 }
 
-/** Full-bodied Hilux Mobile Kitchen car soundscape: twin car horn, 2-gear diesel rev, road breeze & arrival chime. */
+/** Full-bodied Hilux Mobile Kitchen car soundscape: loud twin car horn, 2-gear diesel rev, road breeze & arrival chime. */
 export function playHiluxDriveSound(direction: "down" | "up", durationSec = 4.2): void {
   withAudioContext((ctx) => {
     try {
+      const dest = getDestination(ctx);
       const now = ctx.currentTime;
       const total = Math.max(2.0, durationSec);
 
-      // 1. Dual-oscillator pickup engine rumble (audible harmonics 112–250 Hz for phone & laptop speakers)
+      // 1. Punchy dual-oscillator pickup engine rumble (130–320 Hz clear across laptop & mobile speakers)
       const engA = ctx.createOscillator();
       const engB = ctx.createOscillator();
       const engFilter = ctx.createBiquadFilter();
       const engGain = ctx.createGain();
 
       engA.type = "sawtooth";
-      engB.type = "triangle";
+      engB.type = "square";
 
-      const baseHz = direction === "down" ? 112 : 120;
+      const baseHz = direction === "down" ? 132 : 142;
       engA.frequency.setValueAtTime(baseHz, now);
-      engA.frequency.exponentialRampToValueAtTime(baseHz * 1.85, now + total * 0.26);
-      engA.frequency.setValueAtTime(baseHz * 1.35, now + total * 0.28);
-      engA.frequency.exponentialRampToValueAtTime(baseHz * 2.05, now + total * 0.58);
-      engA.frequency.linearRampToValueAtTime(baseHz * 1.75, now + total * 0.8);
+      engA.frequency.exponentialRampToValueAtTime(baseHz * 1.9, now + total * 0.26);
+      engA.frequency.setValueAtTime(baseHz * 1.4, now + total * 0.28);
+      engA.frequency.exponentialRampToValueAtTime(baseHz * 2.15, now + total * 0.58);
+      engA.frequency.linearRampToValueAtTime(baseHz * 1.8, now + total * 0.8);
       engA.frequency.exponentialRampToValueAtTime(baseHz * 0.85, now + total);
 
-      engB.frequency.setValueAtTime(baseHz * 1.5, now);
-      engB.frequency.exponentialRampToValueAtTime(baseHz * 2.75, now + total * 0.26);
-      engB.frequency.setValueAtTime(baseHz * 2.0, now + total * 0.28);
-      engB.frequency.exponentialRampToValueAtTime(baseHz * 3.0, now + total * 0.58);
-      engB.frequency.exponentialRampToValueAtTime(baseHz * 1.25, now + total);
+      engB.frequency.setValueAtTime(baseHz * 0.5, now);
+      engB.frequency.exponentialRampToValueAtTime(baseHz * 0.95, now + total * 0.26);
+      engB.frequency.setValueAtTime(baseHz * 0.7, now + total * 0.28);
+      engB.frequency.exponentialRampToValueAtTime(baseHz * 1.08, now + total * 0.58);
+      engB.frequency.exponentialRampToValueAtTime(baseHz * 0.45, now + total);
 
       engFilter.type = "lowpass";
-      engFilter.Q.value = 3.2;
-      engFilter.frequency.setValueAtTime(420, now);
-      engFilter.frequency.linearRampToValueAtTime(980, now + total * 0.26);
-      engFilter.frequency.linearRampToValueAtTime(680, now + total * 0.3);
-      engFilter.frequency.linearRampToValueAtTime(1080, now + total * 0.58);
-      engFilter.frequency.linearRampToValueAtTime(360, now + total);
+      engFilter.Q.value = 3.5;
+      engFilter.frequency.setValueAtTime(650, now);
+      engFilter.frequency.linearRampToValueAtTime(1450, now + total * 0.26);
+      engFilter.frequency.linearRampToValueAtTime(980, now + total * 0.3);
+      engFilter.frequency.linearRampToValueAtTime(1600, now + total * 0.58);
+      engFilter.frequency.linearRampToValueAtTime(480, now + total);
 
       engGain.gain.setValueAtTime(0.001, now);
-      engGain.gain.linearRampToValueAtTime(0.18, now + 0.14);
-      engGain.gain.setValueAtTime(0.16, now + total * 0.78);
+      engGain.gain.linearRampToValueAtTime(0.42, now + 0.12);
+      engGain.gain.setValueAtTime(0.38, now + total * 0.78);
       engGain.gain.exponentialRampToValueAtTime(0.0001, now + total);
 
       engA.connect(engFilter);
       engB.connect(engFilter);
       engFilter.connect(engGain);
-      engGain.connect(ctx.destination);
+      engGain.connect(dest);
 
       engA.start(now);
       engB.start(now);
@@ -187,19 +206,19 @@ export function playHiluxDriveSound(direction: "down" | "up", durationSec = 4.2)
       noise.buffer = noiseBuf;
       const roadFilter = ctx.createBiquadFilter();
       roadFilter.type = "bandpass";
-      roadFilter.Q.value = 1.4;
-      roadFilter.frequency.setValueAtTime(320, now);
-      roadFilter.frequency.linearRampToValueAtTime(860, now + total * 0.45);
-      roadFilter.frequency.linearRampToValueAtTime(280, now + total);
+      roadFilter.Q.value = 1.2;
+      roadFilter.frequency.setValueAtTime(420, now);
+      roadFilter.frequency.linearRampToValueAtTime(1100, now + total * 0.45);
+      roadFilter.frequency.linearRampToValueAtTime(340, now + total);
 
       const roadGain = ctx.createGain();
       roadGain.gain.setValueAtTime(0.0001, now);
-      roadGain.gain.linearRampToValueAtTime(0.085, now + total * 0.45);
+      roadGain.gain.linearRampToValueAtTime(0.22, now + total * 0.45);
       roadGain.gain.exponentialRampToValueAtTime(0.0001, now + total);
 
       noise.connect(roadFilter);
       roadFilter.connect(roadGain);
-      roadGain.connect(ctx.destination);
+      roadGain.connect(dest);
       noise.start(now);
       noise.stop(now + total + 0.05);
 
@@ -212,120 +231,168 @@ export function playHiluxDriveSound(direction: "down" | "up", durationSec = 4.2)
           hOsc.type = "sawtooth";
           hOsc.frequency.setValueAtTime(direction === "up" ? f * 1.06 : f, now + delay);
           hFilter.type = "lowpass";
-          hFilter.frequency.setValueAtTime(1600, now + delay);
+          hFilter.frequency.setValueAtTime(2200, now + delay);
           hGain.gain.setValueAtTime(0.0001, now + delay);
-          hGain.gain.linearRampToValueAtTime(0.13, now + delay + 0.015);
-          hGain.gain.setValueAtTime(0.12, now + delay + dur - 0.02);
+          hGain.gain.linearRampToValueAtTime(0.32, now + delay + 0.015);
+          hGain.gain.setValueAtTime(0.3, now + delay + dur - 0.02);
           hGain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
           hOsc.connect(hFilter);
           hFilter.connect(hGain);
-          hGain.connect(ctx.destination);
+          hGain.connect(dest);
           hOsc.start(now + delay);
           hOsc.stop(now + delay + dur + 0.02);
         }
       };
 
-      playHornBlast(0.05, 0.11);
-      playHornBlast(0.21, 0.15);
+      playHornBlast(0.05, 0.12);
+      playHornBlast(0.22, 0.17);
 
-      // 4. Soft arrival chime right as the Hilux parks
+      // 4. Crisp arrival chime right as the Hilux parks
       const parkDelay = Math.max(0.5, total - 0.28);
-      playTone(783.99, 0.16, parkDelay, "triangle", 0.14);
-      playTone(1046.5, 0.26, parkDelay + 0.11, "sine", 0.15);
+      playTone(783.99, 0.16, parkDelay, "triangle", 0.28);
+      playTone(1046.5, 0.28, parkDelay + 0.11, "sine", 0.3);
     } catch {
       // ignore Web Audio block prior to user gesture
     }
   });
 }
 
-/** Add to Cart: Punchy Hilux zoom + pleasant "order loaded" drop-off chime. */
-export function playHiluxCartAddSound(): void {
+/** Add to Cart (~2.1s): Loud punchy Hilux engine zoom + horn + pleasant "order loaded" chime at drop-off. */
+export function playHiluxCartAddSound(durationSec = 2.1): void {
   withAudioContext((ctx) => {
     try {
+      const dest = getDestination(ctx);
       const now = ctx.currentTime;
-      const eng = ctx.createOscillator();
+      const total = Math.max(1.2, durationSec);
+
+      // Tiny friendly launch "beep!"
+      for (const f of [440, 554.37]) {
+        const hOsc = ctx.createOscillator();
+        const hGain = ctx.createGain();
+        hOsc.type = "triangle";
+        hOsc.frequency.setValueAtTime(f, now + 0.02);
+        hGain.gain.setValueAtTime(0.001, now + 0.02);
+        hGain.gain.linearRampToValueAtTime(0.24, now + 0.035);
+        hGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        hOsc.connect(hGain);
+        hGain.connect(dest);
+        hOsc.start(now + 0.02);
+        hOsc.stop(now + 0.16);
+      }
+
+      // Rich engine rev carrying dish to cart
+      const engA = ctx.createOscillator();
+      const engB = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
-      eng.type = "sawtooth";
-      eng.frequency.setValueAtTime(118, now);
-      eng.frequency.exponentialRampToValueAtTime(245, now + 0.36);
-      eng.frequency.exponentialRampToValueAtTime(140, now + 0.68);
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(420, now);
-      filter.frequency.linearRampToValueAtTime(950, now + 0.36);
-      filter.frequency.linearRampToValueAtTime(340, now + 0.68);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
-      eng.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      eng.start(now);
-      eng.stop(now + 0.75);
+      engA.type = "sawtooth";
+      engB.type = "triangle";
 
-      // Order loaded chime on drop-off
-      playTone(659.25, 0.1, 0.56, "triangle", 0.14);
-      playTone(987.77, 0.18, 0.64, "sine", 0.15);
+      engA.frequency.setValueAtTime(140, now);
+      engA.frequency.exponentialRampToValueAtTime(295, now + total * 0.45);
+      engA.frequency.exponentialRampToValueAtTime(155, now + total * 0.85);
+
+      engB.frequency.setValueAtTime(210, now);
+      engB.frequency.exponentialRampToValueAtTime(440, now + total * 0.45);
+      engB.frequency.exponentialRampToValueAtTime(230, now + total * 0.85);
+
+      filter.type = "lowpass";
+      filter.Q.value = 3.0;
+      filter.frequency.setValueAtTime(680, now);
+      filter.frequency.linearRampToValueAtTime(1650, now + total * 0.45);
+      filter.frequency.linearRampToValueAtTime(520, now + total * 0.88);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.4, now + 0.08);
+      gain.gain.setValueAtTime(0.36, now + total * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + total * 0.9);
+
+      engA.connect(filter);
+      engB.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      engA.start(now);
+      engB.start(now);
+      engA.stop(now + total * 0.92);
+      engB.stop(now + total * 0.92);
+
+      // Crisp drop-off chime as item enters cart
+      const chimeAt = total * 0.78;
+      playTone(659.25, 0.14, chimeAt, "triangle", 0.34);
+      playTone(987.77, 0.24, chimeAt + 0.1, "sine", 0.38);
     } catch {
       // ignore
     }
   });
 }
 
-/** Delete from Cart: Brief pre-blast rumble + stylized comic turbo-boom explosion sound. */
+/** Delete from Cart (~1.45s): Dramatic pre-blast engine rumble + loud comic turbo-boom explosion sound. */
 export function playHiluxBlastSound(): void {
   withAudioContext((ctx) => {
     try {
+      const dest = getDestination(ctx);
       const now = ctx.currentTime;
-      const boomAt = now + 0.11;
+      const boomAt = now + 0.38;
 
-      // Short rumble anticipation
+      // 1. Rising pre-blast engine rumble anticipation (0.0s -> 0.38s)
       const preOsc = ctx.createOscillator();
+      const preFilter = ctx.createBiquadFilter();
       const preGain = ctx.createGain();
       preOsc.type = "sawtooth";
-      preOsc.frequency.setValueAtTime(125, now);
-      preOsc.frequency.exponentialRampToValueAtTime(185, boomAt);
+      preOsc.frequency.setValueAtTime(135, now);
+      preOsc.frequency.exponentialRampToValueAtTime(280, boomAt);
+      preFilter.type = "lowpass";
+      preFilter.frequency.setValueAtTime(900, now);
       preGain.gain.setValueAtTime(0.001, now);
-      preGain.gain.linearRampToValueAtTime(0.1, now + 0.05);
-      preGain.gain.exponentialRampToValueAtTime(0.0001, boomAt);
-      preOsc.connect(preGain);
-      preGain.connect(ctx.destination);
+      preGain.gain.linearRampToValueAtTime(0.32, now + 0.12);
+      preGain.gain.exponentialRampToValueAtTime(0.001, boomAt);
+      preOsc.connect(preFilter);
+      preFilter.connect(preGain);
+      preGain.connect(dest);
       preOsc.start(now);
       preOsc.stop(boomAt + 0.02);
 
-      // Punchy sub-drop thump
+      // 2. Loud punchy comic boom thump (starts at 0.38s)
       const subOsc = ctx.createOscillator();
+      const midOsc = ctx.createOscillator();
       const subGain = ctx.createGain();
       subOsc.type = "sine";
-      subOsc.frequency.setValueAtTime(190, boomAt);
-      subOsc.frequency.exponentialRampToValueAtTime(42, boomAt + 0.32);
-      subGain.gain.setValueAtTime(0.28, boomAt);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, boomAt + 0.36);
+      midOsc.type = "sawtooth";
+      subOsc.frequency.setValueAtTime(260, boomAt);
+      subOsc.frequency.exponentialRampToValueAtTime(48, boomAt + 0.55);
+      midOsc.frequency.setValueAtTime(180, boomAt);
+      midOsc.frequency.exponentialRampToValueAtTime(55, boomAt + 0.45);
+      subGain.gain.setValueAtTime(0.75, boomAt);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, boomAt + 0.65);
       subOsc.connect(subGain);
-      subGain.connect(ctx.destination);
+      midOsc.connect(subGain);
+      subGain.connect(dest);
       subOsc.start(boomAt);
-      subOsc.stop(boomAt + 0.38);
+      midOsc.start(boomAt);
+      subOsc.stop(boomAt + 0.68);
+      midOsc.stop(boomAt + 0.68);
 
-      // Crisp filtered noise blast
-      const dur = 0.42;
+      // 3. Full filtered explosion noise + crackling debris tail (0.38s -> 1.35s)
+      const dur = 0.96;
       const len = Math.floor(ctx.sampleRate * dur);
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const ch = buf.getChannelData(0);
       for (let i = 0; i < len; i++) {
-        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.13));
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.28));
       }
       const noise = ctx.createBufferSource();
       noise.buffer = buf;
       const nf = ctx.createBiquadFilter();
       nf.type = "lowpass";
-      nf.frequency.setValueAtTime(1600, boomAt);
-      nf.frequency.exponentialRampToValueAtTime(220, boomAt + dur);
+      nf.Q.value = 1.6;
+      nf.frequency.setValueAtTime(2800, boomAt);
+      nf.frequency.exponentialRampToValueAtTime(240, boomAt + dur);
       const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.22, boomAt);
+      ng.gain.setValueAtTime(0.62, boomAt);
       ng.gain.exponentialRampToValueAtTime(0.0001, boomAt + dur);
       noise.connect(nf);
       nf.connect(ng);
-      ng.connect(ctx.destination);
+      ng.connect(dest);
       noise.start(boomAt);
       noise.stop(boomAt + dur + 0.02);
     } catch {
@@ -352,7 +419,6 @@ export function useSoundMuted(): [boolean, () => void] {
         // ignore
       }
       if (!next) {
-        // Unlock AudioContext on user gesture
         withAudioContext(() => {});
         playSuccessPopSound();
       }

@@ -35,7 +35,7 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
     setTimeout(() => {
       remove(lineKey);
       setShakingKey((cur) => (cur === lineKey ? null : cur));
-    }, 150);
+    }, 380);
   };
   const { data: settings } = useQuery({
     queryKey: ["settings"],

@@ -33,14 +33,18 @@ const FlyToCartContext = createContext<FlyToCartValue | null>(null);
 let nextEffectId = 1;
 
 const CRUMB_VECTORS = [
-  { dx: -44, dy: -38, rot: -120, color: "#EF4444" },
-  { dx: 46, dy: -32, rot: 110, color: "#FB923C" },
-  { dx: -52, dy: 14, rot: -95, color: "#FBBF24" },
-  { dx: 52, dy: 18, rot: 135, color: "#EF4444" },
-  { dx: -22, dy: -54, rot: 75, color: "#FDE047" },
-  { dx: 26, dy: -52, rot: -80, color: "#F97316" },
-  { dx: -28, dy: 42, rot: 145, color: "#FCA5A5" },
-  { dx: 30, dy: 44, rot: -145, color: "#FBBF24" },
+  { dx: -72, dy: -62, rot: -150, color: "#EF4444", size: "size-3.5" },
+  { dx: 74, dy: -54, rot: 140, color: "#FB923C", size: "size-3" },
+  { dx: -82, dy: 20, rot: -115, color: "#FBBF24", size: "size-3.5" },
+  { dx: 82, dy: 24, rot: 165, color: "#EF4444", size: "size-3" },
+  { dx: -38, dy: -84, rot: 95, color: "#FDE047", size: "size-2.5" },
+  { dx: 42, dy: -82, rot: -90, color: "#F97316", size: "size-3.5" },
+  { dx: -44, dy: 68, rot: 170, color: "#FCA5A5", size: "size-3" },
+  { dx: 48, dy: 70, rot: -165, color: "#FBBF24", size: "size-3.5" },
+  { dx: -64, dy: -16, rot: 60, color: "#FFFFFF", size: "size-4 rounded-full opacity-80" },
+  { dx: 64, dy: -18, rot: -70, color: "#E4E4E7", size: "size-4 rounded-full opacity-80" },
+  { dx: 0, dy: -92, rot: 180, color: "#DC2626", size: "size-3" },
+  { dx: 4, dy: 76, rot: -120, color: "#F59E0B", size: "size-3" },
 ];
 
 function findCartTarget(): DOMRect | null {
@@ -60,8 +64,8 @@ function findCartTarget(): DOMRect | null {
 
 /**
  * Dedicated fixed GPU-accelerated overlay (z-[9999], pointer-events-none) driving:
- * 1) Big Red Toyota Hilux carrying dishes from menu items -> Cart icon
- * 2) Cartoon mini-blast explosion when removing items from the Cart
+ * 1) Big Red Toyota Hilux carrying the exact product cleanly to the Cart (~2.1s scenic ride)
+ * 2) Dramatic cartoon mini-blast explosion (~1.45s) when deleting an item from Cart
  */
 export function FlyToCartProvider({ children }: { children: ReactNode }) {
   const [flights, setFlights] = useState<HiluxFlight[]>([]);
@@ -75,21 +79,22 @@ export function FlyToCartProvider({ children }: { children: ReactNode }) {
     if (!targetRect) return;
 
     const srcRect = sourceEl?.getBoundingClientRect();
-    const halfW = 26;
-    const halfH = 48;
+    const halfW = 38;
+    const halfH = 70;
     const startX = (srcRect ? srcRect.left + srcRect.width / 2 : window.innerWidth / 2) - halfW;
     const startY = (srcRect ? srcRect.top + srcRect.height / 2 : window.innerHeight / 2) - halfH;
     const endX = targetRect.left + targetRect.width / 2 - halfW;
     const endY = targetRect.top + targetRect.height / 2 - halfH;
 
-    // Slight gentle curve arc without going off-screen
-    const midX = startX + (endX - startX) * 0.45;
-    const midY = Math.max(12, Math.min(startY, endY) - 36);
+    // Wide graceful road curve so customer sees the Hilux & dish travel across the screen
+    const dx = endX - startX;
+    const midX = startX + dx * 0.48 + (Math.abs(dx) < 80 ? -55 : 0);
+    const midY = Math.max(18, Math.min(startY, endY) - 64);
 
-    // Hilux SVG points downward (+Y = 90 deg), so rotate vector angle - 90 deg
+    // Hilux SVG points downward (+Y = 90 deg)
     const angleDeg = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI) - 90;
 
-    playHiluxCartAddSound();
+    playHiluxCartAddSound(2.1);
     const id = nextEffectId++;
     setFlights((prev) => [
       ...prev.slice(-7),
@@ -127,7 +132,7 @@ export function FlyToCartProvider({ children }: { children: ReactNode }) {
         aria-hidden="true"
       >
         <AnimatePresence>
-          {/* Add-to-Cart Hilux Delivery Flights */}
+          {/* Add-to-Cart Hilux Delivery Flights (~2.1s clearly showcasing dish in cargo bed) */}
           {flights.map((f) => (
             <motion.div
               key={`hilux-fly-${f.id}`}
@@ -135,28 +140,28 @@ export function FlyToCartProvider({ children }: { children: ReactNode }) {
               initial={{
                 x: f.startX,
                 y: f.startY,
-                scale: 0.72,
-                opacity: 0.95,
+                scale: 0.78,
+                opacity: 0,
                 rotate: f.angleDeg,
               }}
               animate={{
-                x: [f.startX, f.midX, f.endX, f.endX],
-                y: [f.startY, f.midY, f.endY, f.endY],
-                scale: [0.78, 1.0, 0.75, 0.42],
-                opacity: [1, 1, 1, 0],
-                rotate: [f.angleDeg, f.angleDeg, f.angleDeg, f.angleDeg],
+                x: [f.startX, f.startX, f.midX, f.endX, f.endX],
+                y: [f.startY, f.startY, f.midY, f.endY, f.endY],
+                scale: [0.8, 1.12, 1.08, 0.9, 0.4],
+                opacity: [0, 1, 1, 1, 0],
+                rotate: [f.angleDeg, f.angleDeg, f.angleDeg, f.angleDeg, f.angleDeg],
               }}
               transition={{
-                duration: 0.78,
-                times: [0, 0.42, 0.84, 1],
+                duration: 2.1,
+                times: [0, 0.14, 0.54, 0.86, 1],
                 ease: [0.22, 1, 0.36, 1],
               }}
               onAnimationComplete={() => cleanupFlight(f.id)}
               className="fixed left-0 top-0 will-change-transform"
             >
               <HiluxSvgVehicle
-                width={52}
-                height={96}
+                width={76}
+                height={140}
                 cruising={true}
                 spinningWheels={true}
                 cargoImageUrl={f.imageUrl}
@@ -164,7 +169,7 @@ export function FlyToCartProvider({ children }: { children: ReactNode }) {
             </motion.div>
           ))}
 
-          {/* Remove-from-Cart Hilux Mini-Blast Explosions */}
+          {/* Remove-from-Cart Hilux Mini-Blast Explosions (~1.45s dramatic rumble + multi-ring comic blast) */}
           {blasts.map((b) => (
             <div
               key={`hilux-blast-${b.id}`}
@@ -174,42 +179,50 @@ export function FlyToCartProvider({ children }: { children: ReactNode }) {
               }}
               className="fixed left-0 top-0 will-change-transform"
             >
-              {/* Phase 1 (0-130ms): Rumble/shake Hilux then burst out */}
+              {/* Phase 1 (0 -> 0.42s): Larger Hilux holding the dish shakes & revs before blasting */}
               <motion.div
-                initial={{ x: -24, y: -44, scale: 0.85, opacity: 1, rotate: 0 }}
+                initial={{ x: -36, y: -66, scale: 0.92, opacity: 1, rotate: 0 }}
                 animate={{
-                  x: [-24, -27, -21, -24],
-                  y: [-44, -46, -42, -44],
-                  scale: [0.85, 0.96, 1.15, 0.2],
-                  opacity: [1, 1, 0.85, 0],
-                  rotate: [0, -7, 7, 14],
+                  x: [-36, -42, -30, -44, -28, -36],
+                  y: [-66, -69, -63, -70, -62, -66],
+                  scale: [0.92, 1.06, 1.04, 1.14, 1.24, 0.15],
+                  opacity: [1, 1, 1, 1, 0.9, 0],
+                  rotate: [0, -8, 8, -11, 11, 20],
                 }}
-                transition={{ duration: 0.3, times: [0, 0.25, 0.5, 1] }}
+                transition={{ duration: 0.56, times: [0, 0.18, 0.36, 0.55, 0.74, 1] }}
                 className="relative"
               >
                 <HiluxSvgVehicle
-                  width={48}
-                  height={88}
+                  width={72}
+                  height={132}
                   showBeams={false}
                   cargoImageUrl={b.imageUrl}
                 />
               </motion.div>
 
-              {/* Phase 2: Expanding fiery crimson/orange shockwave ring */}
+              {/* Phase 2A: Primary crimson/orange shockwave ring */}
               <motion.div
-                initial={{ x: -32, y: -32, scale: 0.2, opacity: 0 }}
-                animate={{ scale: [0.2, 1.45, 2.3], opacity: [0, 0.95, 0] }}
-                transition={{ duration: 0.52, delay: 0.1, ease: "easeOut" }}
+                initial={{ x: -48, y: -48, scale: 0.2, opacity: 0 }}
+                animate={{ scale: [0.2, 1.85, 2.9], opacity: [0, 0.98, 0] }}
+                transition={{ duration: 0.98, delay: 0.38, ease: "easeOut" }}
                 onAnimationComplete={() => cleanupBlast(b.id)}
-                className="fixed left-0 top-0 size-16 rounded-full border-4 border-orange-400 bg-gradient-to-tr from-red-600/60 via-orange-500/40 to-amber-300/60 shadow-[0_0_28px_rgba(239,68,68,0.8)]"
+                className="fixed left-0 top-0 size-24 rounded-full border-4 border-orange-400 bg-gradient-to-tr from-red-600/75 via-orange-500/55 to-amber-300/75 shadow-[0_0_40px_rgba(239,68,68,0.9)]"
               />
 
-              {/* Flash starburst */}
+              {/* Phase 2B: Secondary outer smoke ring */}
               <motion.div
-                initial={{ x: -20, y: -20, scale: 0.1, opacity: 0, rotate: 0 }}
-                animate={{ scale: [0.1, 1.6, 0.6], opacity: [0, 1, 0], rotate: [0, 45, 90] }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="fixed left-0 top-0 flex size-10 items-center justify-center text-2xl"
+                initial={{ x: -40, y: -40, scale: 0.2, opacity: 0 }}
+                animate={{ scale: [0.2, 1.5, 2.5], opacity: [0, 0.75, 0] }}
+                transition={{ duration: 0.85, delay: 0.48, ease: "easeOut" }}
+                className="fixed left-0 top-0 size-20 rounded-full border-2 border-amber-200/80 bg-zinc-400/25"
+              />
+
+              {/* Bright comic starburst center */}
+              <motion.div
+                initial={{ x: -28, y: -28, scale: 0.1, opacity: 0, rotate: -15 }}
+                animate={{ scale: [0.1, 2.35, 1.15], opacity: [0, 1, 0], rotate: [-15, 30, 85] }}
+                transition={{ duration: 0.78, delay: 0.38 }}
+                className="fixed left-0 top-0 flex size-14 items-center justify-center text-4xl"
               >
                 💥
               </motion.div>
@@ -218,17 +231,17 @@ export function FlyToCartProvider({ children }: { children: ReactNode }) {
               {CRUMB_VECTORS.map((p, idx) => (
                 <motion.span
                   key={idx}
-                  initial={{ x: -4, y: -4, scale: 0, opacity: 0, rotate: 0 }}
+                  initial={{ x: -6, y: -6, scale: 0, opacity: 0, rotate: 0 }}
                   animate={{
-                    x: [-4, p.dx * 0.7, p.dx],
-                    y: [-4, p.dy * 0.7, p.dy + 12],
-                    scale: [0, 1.25, 0.2],
+                    x: [-6, p.dx * 0.65, p.dx],
+                    y: [-6, p.dy * 0.65, p.dy + 18],
+                    scale: [0, 1.4, 0.2],
                     opacity: [0, 1, 0],
                     rotate: [0, p.rot],
                   }}
-                  transition={{ duration: 0.5, delay: 0.11, ease: "easeOut" }}
+                  transition={{ duration: 0.92, delay: 0.4, ease: "easeOut" }}
                   style={{ backgroundColor: p.color }}
-                  className="fixed left-0 top-0 size-2.5 rounded-sm shadow-sm"
+                  className={`fixed left-0 top-0 rounded-sm shadow-sm ${p.size}`}
                 />
               ))}
             </div>

@@ -1,5 +1,6 @@
 """End-to-end API tests against the live backend server."""
 
+import uuid
 import httpx
 
 
@@ -141,7 +142,7 @@ def test_full_order_lifecycle(client: httpx.Client):
 def test_loyalty_voucher_and_variant_pricing(client: httpx.Client):
     menu = client.get("/menu").json()
     dum = next(i for i in menu if i["name"] == "Chicken Dum Biryani")
-    cust_h = _dev_headers(client, "loyalty_tester@example.com", "Loyalty Tester", "customer")
+    cust_h = _dev_headers(client, f"loyalty_tester_{uuid.uuid4().hex[:8]}@example.com", "Loyalty Tester", "customer")
     admin_h = _dev_headers(client, "owner@example.com", "Nikhil Admin", "admin")
 
     # Place order > ₹1,000 (3x Family = ₹1,497) -> unlocks NIKHIL100 voucher
