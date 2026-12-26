@@ -16,6 +16,9 @@ class MenuItem(BaseModel):
     price: float
     category: str
     image_url: str = ""
+    video_url: str = ""
+    image_audited: bool = False
+    audit_note: str = ""
     is_veg: bool = True
     is_available: bool = True
     is_special: bool = False
@@ -29,6 +32,9 @@ class MenuItemCreate(BaseModel):
     price: float = Field(gt=0)
     category: str = Field(min_length=1, max_length=60)
     image_url: str = ""
+    video_url: str = ""
+    image_audited: bool = False
+    audit_note: str = Field(default="", max_length=240)
     is_veg: bool = True
     is_available: bool = True
     is_special: bool = False
@@ -42,6 +48,9 @@ class MenuItemUpdate(BaseModel):
     price: float | None = Field(default=None, gt=0)
     category: str | None = Field(default=None, min_length=1, max_length=60)
     image_url: str | None = None
+    video_url: str | None = None
+    image_audited: bool | None = None
+    audit_note: str | None = Field(default=None, max_length=240)
     is_veg: bool | None = None
     is_available: bool | None = None
     is_special: bool | None = None

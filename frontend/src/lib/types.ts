@@ -47,6 +47,9 @@ export interface MenuItem {
   price: number;
   category: string;
   image_url: string;
+  video_url?: string;
+  image_audited?: boolean;
+  audit_note?: string;
   is_veg: boolean;
   is_available: boolean;
   is_special: boolean;

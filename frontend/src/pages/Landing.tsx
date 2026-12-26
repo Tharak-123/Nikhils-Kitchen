@@ -31,7 +31,7 @@ const RIDER_IMG = "https://images.unsplash.com/photo-1617347454431-f49d7ff5c3b1?
 const MARQUEE = "DUM BIRYANI · TANDOOR · BUTTER CHICKEN · KEBABS · PANEER MAKHANI · GULAB JAMUN · KASHMIRI PULAO · SEEKH · ";
 
 const STEPS = [
-  { icon: UtensilsCrossed, title: "Build your plate", text: "Browse the charcoal-fired menu, customize spice & add-ons, and pay with cash or UPI on delivery." },
+  { icon: UtensilsCrossed, title: "Build your plate", text: "Browse 97 dishes with live previews, customize spice & add-ons, and pay online via Paytm, GPay, or PhonePe." },
   { icon: ChefHat, title: "We cook & confirm", text: "The kitchen accepts your order in seconds — watch live flame stages and get WhatsApp updates." },
   { icon: Radar, title: "Track it home", text: "Follow your Live Activity card from tandoor to doorstep, and chat with your rider on WhatsApp." },
 ];

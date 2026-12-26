@@ -27,6 +27,10 @@ def test_root_and_public_catalog(client: httpx.Client):
 
     menu = client.get("/menu").json()
     assert len(menu) == 97
+    for item in menu:
+        assert item["image_url"].startswith("/dishes/")
+        assert item["video_url"].startswith("/videos/")
+        assert item["image_audited"] is True
 
 
 def test_full_order_lifecycle(client: httpx.Client):

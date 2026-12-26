@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Flame, Minus, Plus, X } from "lucide-react";
 import AnimatedPrice from "@/components/AnimatedPrice";
+import DishMediaPreview from "@/components/DishMediaPreview";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/CartContext";
 import { useFlyToCart } from "@/components/FlyToCartLayer";
@@ -134,30 +135,41 @@ export default function DishBottomSheet({ item, onClose }: DishBottomSheetProps)
             </button>
 
             <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-6 pt-2">
-              {/* Hero summary */}
-              <div className="flex gap-4">
-                <div ref={thumbRef} className="size-24 shrink-0 overflow-hidden rounded-2xl border border-border bg-muted">
-                  {item.image_url ? (
-                    <img src={item.image_url} alt={item.name} className="size-full object-cover" />
-                  ) : (
-                    <div className="flex size-full items-center justify-center text-2xl">🍽️</div>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
+              {/* Full-width 2-second looping iOS dish preview */}
+              <div className="space-y-3">
+                <div
+                  ref={thumbRef}
+                  className="relative aspect-[16/10] w-full overflow-hidden rounded-[22px] border border-white/15 bg-muted shadow-lg"
+                >
+                  <DishMediaPreview
+                    name={item.name}
+                    imageUrl={item.image_url}
+                    videoUrl={item.video_url}
+                    isAvailable={item.is_available}
+                    showLiveBadge={true}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
+                  <div className="absolute left-3 top-3 flex items-center gap-2">
                     <span
                       className={cn(
-                        "flex size-4 items-center justify-center rounded-[4px] border",
-                        item.is_veg ? "border-emerald-500" : "border-red-500",
+                        "flex size-5 items-center justify-center rounded-md border bg-black/55 backdrop-blur-md",
+                        item.is_veg ? "border-emerald-400" : "border-red-400",
                       )}
                     >
-                      <span className={cn("size-2 rounded-full", item.is_veg ? "bg-emerald-500" : "bg-red-500")} />
+                      <span className={cn("size-2.5 rounded-full", item.is_veg ? "bg-emerald-400" : "bg-red-400")} />
                     </span>
-                    <span className="text-xs font-medium text-muted-foreground">{item.category}</span>
+                    <span className="rounded-full border border-white/20 bg-black/50 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                      {item.category}
+                    </span>
                   </div>
-                  <h2 className="font-heading text-xl font-bold leading-tight text-foreground">{item.name}</h2>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
-                  <AnimatedPrice value={basePrice} shine className="text-base" />
+                </div>
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <h2 className="font-heading text-2xl font-bold leading-tight text-foreground">{item.name}</h2>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+                  </div>
+                  <AnimatedPrice value={basePrice} shine className="shrink-0 text-lg" />
                 </div>
               </div>
 

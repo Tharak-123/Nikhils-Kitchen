@@ -57,7 +57,36 @@ async def _sync_catalog(force_menu: bool = False) -> int:
         for item in MENU:
             await db.menu_items.insert_one({"id": str(uuid.uuid4()), "is_available": True, **item})
         return len(MENU)
-    return 0
+
+    # Sync audited local dish photos & 2s loop videos onto pre-existing DB rows
+    menu_lookup = {(m["category"], m["name"]): m for m in MENU}
+    existing_docs = await db.menu_items.find({}, {"_id": 0}).to_list(500)
+    synced = 0
+    for doc in existing_docs:
+        seed_item = menu_lookup.get((doc.get("category"), doc.get("name")))
+        if not seed_item:
+            continue
+        cur_img = doc.get("image_url", "")
+        cur_vid = doc.get("video_url", "")
+        needs_media = (
+            not cur_img
+            or cur_img.startswith("http")
+            or not cur_vid
+            or "image_audited" not in doc
+        )
+        if needs_media:
+            patch = {}
+            if not cur_img or cur_img.startswith("http"):
+                patch["image_url"] = seed_item.get("image_url", "")
+                patch["image_audited"] = seed_item.get("image_audited", True)
+            if not cur_vid and seed_item.get("video_url"):
+                patch["video_url"] = seed_item["video_url"]
+            if "image_audited" not in doc:
+                patch["image_audited"] = seed_item.get("image_audited", True)
+            if patch:
+                await db.menu_items.update_one({"id": doc["id"]}, {"$set": patch})
+                synced += 1
+    return synced
 
 
 async def ensure_seeded() -> int:

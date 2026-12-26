@@ -3,9 +3,14 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
+  CheckCircle2,
   ChefHat,
+  Film,
+  ImageIcon,
   Loader2,
   Plus,
+  Search,
   Settings,
   Trash2,
   Users,
@@ -52,6 +57,9 @@ export default function AdminDashboard() {
   const qc = useQueryClient();
   const [gatePhone, setGatePhone] = useState("8309355542");
   const [gatePin, setGatePin] = useState("");
+  const [menuAuditFilter, setMenuAuditFilter] = useState<"all" | "audited" | "flagged">("all");
+  const [menuSearch, setMenuSearch] = useState("");
+  const [imageDrafts, setImageDrafts] = useState<Record<string, string>>({});
 
   const isAdmin = role === "admin";
 
@@ -349,7 +357,7 @@ export default function AdminDashboard() {
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <BrandLogo className="size-11 rounded-full border border-primary/40 shadow-md" />
+            <BrandLogo className="size-11 rounded-xl border border-primary/40 shadow-md" />
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.25em] text-primary">One-Thumb Kitchen Mode</p>
               <h1 className="font-heading text-3xl font-black tracking-tight text-foreground">Kitchen HQ</h1>
@@ -484,57 +492,203 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
 
+            {/* Image Audit Checklist & Summary */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="size-4 text-primary" />
+                  <p className="font-heading text-sm font-bold text-foreground">
+                    Menu Photo &amp; 2s Video Audit Checklist
+                  </p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-semibold text-emerald-500">
+                    {(menu ?? []).filter((m) => m.image_audited).length} / {(menu ?? []).length}
+                  </span>{" "}
+                  verified ·{" "}
+                  <span className="font-semibold text-amber-500">
+                    {(menu ?? []).filter((m) => !m.image_audited).length} needs review
+                  </span>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={menuSearch}
+                    onChange={(e) => setMenuSearch(e.target.value)}
+                    placeholder="Filter dish or category..."
+                    className="h-8 w-44 rounded-full pl-8 text-xs"
+                  />
+                </div>
+                {(
+                  [
+                    { key: "all", label: `All (${(menu ?? []).length})` },
+                    {
+                      key: "audited",
+                      label: `Verified (${(menu ?? []).filter((m) => m.image_audited).length})`,
+                    },
+                    {
+                      key: "flagged",
+                      label: `Needs Audit (${(menu ?? []).filter((m) => !m.image_audited).length})`,
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <Button
+                    key={opt.key}
+                    type="button"
+                    size="xs"
+                    variant={menuAuditFilter === opt.key ? "default" : "outline"}
+                    onClick={() => setMenuAuditFilter(opt.key)}
+                    className="rounded-full"
+                    data-testid={`admin-audit-filter-${opt.key}`}
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {(menu ?? []).map((item) => (
-                <Card key={item.id} className="rounded-2xl border-border bg-card">
-                  <CardContent className="space-y-3 pt-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-heading font-semibold text-foreground">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">{item.category}</p>
+              {(menu ?? [])
+                .filter((item) => {
+                  if (menuAuditFilter === "audited" && !item.image_audited) return false;
+                  if (menuAuditFilter === "flagged" && item.image_audited) return false;
+                  const q = menuSearch.trim().toLowerCase();
+                  if (q && !`${item.name} ${item.category}`.toLowerCase().includes(q)) return false;
+                  return true;
+                })
+                .map((item) => {
+                  const draftUrl = imageDrafts[item.id] ?? item.image_url;
+                  const urlDirty = draftUrl.trim() !== (item.image_url || "");
+                  return (
+                    <Card key={item.id} className="overflow-hidden rounded-[22px] border-border bg-card">
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+                        <img
+                          src={draftUrl || "/dishes/non-veg-biryani-chicken-dum-biryani.jpg"}
+                          alt={item.name}
+                          loading="lazy"
+                          className="size-full object-cover"
+                        />
+                        <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
+                              item.image_audited
+                                ? "border border-emerald-400/40 bg-emerald-950/75 text-emerald-200"
+                                : "border border-amber-400/40 bg-amber-950/80 text-amber-200"
+                            }`}
+                          >
+                            {item.image_audited ? (
+                              <>
+                                <CheckCircle2 className="size-3" /> Verified
+                              </>
+                            ) : (
+                              <>
+                                <AlertTriangle className="size-3" /> Needs Audit
+                              </>
+                            )}
+                          </span>
+                          {item.video_url && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md">
+                              <Film className="size-2.5 text-emerald-400" /> 2s MP4
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <span className="tabular-nums font-mono text-sm font-semibold text-primary">{inr(item.price)}</span>
-                    </div>
-                    <p className="line-clamp-2 text-xs text-muted-foreground">{item.description}</p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant={item.is_available ? "outline" : "destructive"}
-                          onClick={() => {
-                            hapticTap(10);
-                            updateDish.mutate({ id: item.id, patch: { is_available: !item.is_available } });
-                          }}
-                        >
-                          {item.is_available ? "In stock" : "Sold out"}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant={item.is_special ? "default" : "ghost"}
-                          onClick={() => {
-                            hapticTap(10);
-                            updateDish.mutate({ id: item.id, patch: { is_special: !item.is_special } });
-                          }}
-                        >
-                          Special
-                        </Button>
-                      </div>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => deleteDish.mutate(item.id)}
-                        aria-label={`Delete ${item.name}`}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                      <CardContent className="space-y-3 pt-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-heading font-semibold text-foreground">{item.name}</p>
+                            <p className="text-xs text-muted-foreground">{item.category}</p>
+                          </div>
+                          <span className="tabular-nums font-mono text-sm font-semibold text-primary">
+                            {inr(item.price)}
+                          </span>
+                        </div>
+                        <p className="line-clamp-2 text-xs text-muted-foreground">{item.description}</p>
+
+                        {/* Replace image URL & audit status */}
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            value={draftUrl}
+                            onChange={(e) =>
+                              setImageDrafts((d) => ({ ...d, [item.id]: e.target.value }))
+                            }
+                            placeholder="Image path or URL"
+                            className="h-7 flex-1 text-[11px]"
+                            aria-label={`Image URL for ${item.name}`}
+                          />
+                          {urlDirty && (
+                            <Button
+                              type="button"
+                              size="xs"
+                              onClick={() => {
+                                updateDish.mutate({
+                                  id: item.id,
+                                  patch: { image_url: draftUrl.trim(), image_audited: true },
+                                });
+                              }}
+                            >
+                              Save
+                            </Button>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant={item.is_available ? "outline" : "destructive"}
+                              onClick={() => {
+                                hapticTap(10);
+                                updateDish.mutate({ id: item.id, patch: { is_available: !item.is_available } });
+                              }}
+                            >
+                              {item.is_available ? "In stock" : "Sold out"}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant={item.is_special ? "default" : "ghost"}
+                              onClick={() => {
+                                hapticTap(10);
+                                updateDish.mutate({ id: item.id, patch: { is_special: !item.is_special } });
+                              }}
+                            >
+                              Special
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant={item.image_audited ? "outline" : "secondary"}
+                              onClick={() => {
+                                hapticTap(10);
+                                updateDish.mutate({
+                                  id: item.id,
+                                  patch: { image_audited: !item.image_audited },
+                                });
+                              }}
+                              data-testid={`admin-audit-toggle-${item.id}`}
+                            >
+                              {item.image_audited ? "Flag Photo" : "Approve Photo"}
+                            </Button>
+                          </div>
+                          <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() => deleteDish.mutate(item.id)}
+                            aria-label={`Delete ${item.name}`}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
             </div>
           </TabsContent>
 

@@ -1,8 +1,8 @@
-import { useRef, useState, type MouseEvent } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { Flame, Minus, Plus, SlidersHorizontal } from "lucide-react";
+import { useRef, type MouseEvent } from "react";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { Clock, Flame, Minus, Plus, SlidersHorizontal, Star } from "lucide-react";
 import AnimatedPrice from "@/components/AnimatedPrice";
-import { Button } from "@/components/ui/button";
+import DishMediaPreview, { FALLBACK_DISH_IMG } from "@/components/DishMediaPreview";
 import { useCart } from "@/components/CartContext";
 import { useFlyToCart } from "@/components/FlyToCartLayer";
 import { hapticTap } from "@/lib/haptics";
@@ -10,11 +10,22 @@ import { inr } from "@/lib/format";
 import type { MenuItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const TILT_SPRING = { stiffness: 150, damping: 15, mass: 0.1 };
-const FALLBACK_DISH_IMG =
-  "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=80";
+const TILT_SPRING = { stiffness: 160, damping: 16, mass: 0.12 };
 
-/** Ambient 3D tilt food card with shimmer/steam hover, variant pills, Fly-to-Cart, and DishBottomSheet trigger. */
+function estPrepLabel(category: string): string {
+  const c = category.toLowerCase();
+  if (c.includes("bread") || c.includes("egg")) return "12m";
+  if (c.includes("starter") || c.includes("rice") || c.includes("noodles")) return "18m";
+  if (c.includes("tandoori")) return "22m";
+  return "25m";
+}
+
+/**
+ * Modern iOS-inspired food card:
+ * - Edge-to-edge 16:10 2s looping video showcase with verified poster
+ * - Frosted glassmorphic badges (diet, rating, prep time, bestseller, spice)
+ * - Tactile spring tap (scale 0.97) + morphing Add / Stepper pill
+ */
 export default function TiltFoodCard({
   item,
   featured = false,
@@ -28,8 +39,6 @@ export default function TiltFoodCard({
   const thumbRef = useRef<HTMLDivElement>(null);
   const { lines, add, setQty } = useCart();
   const { triggerFly } = useFlyToCart();
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgSrc, setImgSrc] = useState(item.image_url || FALLBACK_DISH_IMG);
 
   const matchingLines = lines.filter((l) => l.item.id === item.id);
   const totalQty = matchingLines.reduce((sum, l) => sum + l.qty, 0);
@@ -37,13 +46,16 @@ export default function TiltFoodCard({
 
   const hasVariants = !!(item.variants && item.variants.length > 0);
   const variants = item.variants ?? [];
+  const rating = item.is_special ? "4.9" : "4.7";
+  const prepTime = estPrepLabel(item.category);
+  const previewImg = item.image_url || FALLBACK_DISH_IMG;
 
   const mx = useMotionValue(0.5);
   const my = useMotionValue(0.5);
-  const rotateX = useSpring(useTransform(my, [0, 1], [6, -6]), TILT_SPRING);
-  const rotateY = useSpring(useTransform(mx, [0, 1], [-6, 6]), TILT_SPRING);
+  const rotateX = useSpring(useTransform(my, [0, 1], [4, -4]), TILT_SPRING);
+  const rotateY = useSpring(useTransform(mx, [0, 1], [-4, 4]), TILT_SPRING);
   const glare = useTransform(() =>
-    `radial-gradient(circle at ${mx.get() * 100}% ${my.get() * 100}%, rgba(255,255,255,0.12), transparent 55%)`,
+    `radial-gradient(circle at ${mx.get() * 100}% ${my.get() * 100}%, rgba(255,255,255,0.11), transparent 55%)`,
   );
 
   const onMove = (e: MouseEvent) => {
@@ -57,20 +69,22 @@ export default function TiltFoodCard({
     e.stopPropagation();
     if (!item.is_available) return;
     hapticTap(10);
-    triggerFly(thumbRef.current, imgSrc, item.name);
+    triggerFly(thumbRef.current, previewImg, item.name);
     add(item);
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+      transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
       className={cn("relative h-full [perspective:1200px]", featured && "sm:col-span-2")}
     >
       <motion.div
         ref={ref}
+        whileTap={{ scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 420, damping: 28 }}
         onClick={() => {
           if (onSelect) {
             hapticTap(8);
@@ -84,65 +98,58 @@ export default function TiltFoodCard({
         }}
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         className={cn(
-          "group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-border bg-card shadow-lg transition-shadow hover:shadow-2xl hover:shadow-primary/10 will-change-transform",
+          "group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-black/[0.08] bg-card shadow-[0_12px_32px_-12px_rgba(0,0,0,0.18)] transition-shadow hover:shadow-[0_20px_44px_-12px_rgba(220,38,38,0.22)] dark:border-white/[0.16] dark:shadow-[0_16px_38px_-14px_rgba(0,0,0,0.75)] will-change-transform",
           onSelect && "cursor-pointer",
         )}
         data-testid={`food-card-${item.id}`}
       >
-        <div ref={thumbRef} className="relative aspect-[16/10] overflow-hidden bg-muted">
-          {!imgLoaded && (
-            <div className="absolute inset-0 animate-pulse bg-secondary" />
-          )}
-          <img
-            src={imgSrc}
-            alt={item.name}
-            loading="lazy"
-            onLoad={() => setImgLoaded(true)}
-            onError={() => {
-              if (imgSrc !== FALLBACK_DISH_IMG) setImgSrc(FALLBACK_DISH_IMG);
-              setImgLoaded(true);
-            }}
-            className={cn(
-              "size-full object-cover transition-transform duration-500 group-hover:scale-105 will-change-transform",
-              !imgLoaded && "opacity-0",
-              imgLoaded && "opacity-100",
-              !item.is_available && "grayscale",
-            )}
+        {/* Edge-to-edge 16:10 photo + 2s looping culinary video preview */}
+        <div ref={thumbRef} className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+          <DishMediaPreview
+            name={item.name}
+            imageUrl={previewImg}
+            videoUrl={item.video_url}
+            isAvailable={item.is_available}
+            imgClassName="group-hover:scale-105"
+            showLiveBadge={true}
           />
 
-          {/* Subtle ambient steam shimmer on hover */}
-          {item.is_available && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-              <div className="mx-auto flex h-full w-24 items-end justify-around pb-4">
-                <span className="animate-steam-1 h-8 w-2 rounded-full bg-white/25 blur-sm" />
-                <span className="animate-steam-2 h-10 w-2.5 rounded-full bg-white/25 blur-sm" />
-                <span className="animate-steam-3 h-7 w-2 rounded-full bg-white/25 blur-sm" />
-              </div>
-            </div>
-          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/25" />
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+          {/* Top-left frosted diet + rating pills */}
+          <div className="absolute left-3 top-3 flex items-center gap-1.5">
+            <span
+              title={item.is_veg ? "Vegetarian" : "Non-vegetarian"}
+              className="flex size-6 items-center justify-center rounded-full border border-white/25 bg-black/50 backdrop-blur-[18px]"
+            >
+              <span
+                className={cn(
+                  "flex size-3.5 items-center justify-center rounded-[3px] border",
+                  item.is_veg ? "border-emerald-400" : "border-red-400",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", item.is_veg ? "bg-emerald-400" : "bg-red-400")} />
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/50 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-[18px]">
+              <Star className="size-3 fill-amber-400 text-amber-400" />
+              <span className="tabular-nums">{rating}</span>
+            </span>
+          </div>
 
-          {/* Veg / non-veg mark */}
-          <span
-            title={item.is_veg ? "Vegetarian" : "Non-vegetarian"}
-            className={cn(
-              "absolute left-3 top-3 flex size-5 items-center justify-center rounded-[5px] border-2 bg-black/65 backdrop-blur",
-              item.is_veg ? "border-emerald-500" : "border-red-500",
-            )}
-          >
-            <span className={cn("size-2.5 rounded-full", item.is_veg ? "bg-emerald-500" : "bg-red-500")} />
-          </span>
-
-          {/* Crisp high-contrast badges */}
+          {/* Top-right frosted prep time, bestseller & spice pills */}
           <div className="absolute right-3 top-3 flex flex-wrap justify-end gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/50 px-2 py-0.5 text-[11px] font-medium text-white/95 backdrop-blur-[18px]">
+              <Clock className="size-3 text-white/80" />
+              <span className="tabular-nums">{prepTime}</span>
+            </span>
             {item.is_special && item.is_available && (
-              <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground shadow-lg">
+              <span className="rounded-full border border-white/25 bg-primary/90 px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground shadow-lg backdrop-blur-[18px]">
                 Bestseller
               </span>
             )}
             {item.is_available && item.spice_level >= 2 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-orange-300 backdrop-blur">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-orange-300 backdrop-blur-[18px]">
                 <Flame className="size-3 text-orange-400" fill="currentColor" />
                 Spicy
               </span>
@@ -150,26 +157,33 @@ export default function TiltFoodCard({
           </div>
 
           {!item.is_available && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[2px]">
-              <span className="rounded-full bg-red-950/90 px-3 py-1 text-xs font-semibold tracking-wide text-red-200 ring-1 ring-red-500/40">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-[3px]">
+              <span className="rounded-full border border-red-500/40 bg-red-950/90 px-3.5 py-1 text-xs font-semibold tracking-wide text-red-200">
                 Sold out · back soon
               </span>
             </div>
           )}
         </div>
 
+        {/* Card content */}
         <div className="flex flex-1 flex-col gap-2 p-4">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-heading font-semibold leading-tight text-foreground">{item.name}</h3>
+            <h3 className="font-heading text-[16px] font-bold leading-snug tracking-tight text-foreground">
+              {item.name}
+            </h3>
             {onSelect && item.is_available && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-secondary/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 <SlidersHorizontal className="size-2.5" />
                 {hasVariants ? variants.map((v) => v.label).join(" / ") : "Customize"}
               </span>
             )}
           </div>
-          <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
-          <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+
+          <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+            {item.description}
+          </p>
+
+          <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
             <div>
               <div className="tabular-nums font-mono text-base font-bold text-primary">
                 {variants.length > 1 ? (
@@ -193,46 +207,67 @@ export default function TiltFoodCard({
                 </div>
               )}
             </div>
-            {item.is_available && totalQty === 0 && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleQuickAdd}
-                data-testid={`food-card-add-${item.id}`}
-                className="gap-1.5 rounded-full shadow-sm"
-              >
-                <Plus className="size-4" />
-                Add
-              </Button>
-            )}
-            {item.is_available && totalQty > 0 && defaultLine && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1 rounded-full border border-border bg-secondary p-1"
-              >
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => setQty(defaultLine.lineKey, defaultLine.qty - 1)}
-                  data-testid={`food-card-dec-${item.id}`}
-                  aria-label={`Remove one ${item.name}`}
-                >
-                  <Minus className="size-3.5" />
-                </Button>
-                <span className="tabular-nums min-w-5 text-center font-mono text-sm font-semibold" data-testid={`food-card-qty-${item.id}`}>
-                  {totalQty}
-                </span>
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={handleQuickAdd}
-                  data-testid={`food-card-inc-${item.id}`}
-                  aria-label={`Add one more ${item.name}`}
-                >
-                  <Plus className="size-3.5" />
-                </Button>
+
+            {item.is_available && (
+              <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                <AnimatePresence mode="wait" initial={false}>
+                  {totalQty === 0 || !defaultLine ? (
+                    <motion.button
+                      key="add-pill"
+                      type="button"
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.9, opacity: 0 }}
+                      whileTap={{ scale: 0.94 }}
+                      transition={{ type: "spring", stiffness: 450, damping: 26 }}
+                      onClick={handleQuickAdd}
+                      data-testid={`food-card-add-${item.id}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-md shadow-primary/25 hover:brightness-110"
+                    >
+                      <span>Add</span>
+                      <Plus className="size-3.5" />
+                    </motion.button>
+                  ) : (
+                    <motion.div
+                      key="stepper-pill"
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.9, opacity: 0 }}
+                      transition={{ type: "spring", stiffness: 450, damping: 26 }}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-1.5 text-foreground shadow-sm backdrop-blur"
+                    >
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.86 }}
+                        onClick={() => {
+                          hapticTap(8);
+                          setQty(defaultLine.lineKey, defaultLine.qty - 1);
+                        }}
+                        data-testid={`food-card-dec-${item.id}`}
+                        aria-label={`Remove one ${item.name}`}
+                        className="flex size-6 items-center justify-center rounded-full bg-card text-foreground shadow-sm hover:bg-secondary"
+                      >
+                        <Minus className="size-3" />
+                      </motion.button>
+                      <span
+                        className="tabular-nums min-w-4 text-center font-mono text-xs font-bold text-primary"
+                        data-testid={`food-card-qty-${item.id}`}
+                      >
+                        {totalQty}
+                      </span>
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.86 }}
+                        onClick={handleQuickAdd}
+                        data-testid={`food-card-inc-${item.id}`}
+                        aria-label={`Add one more ${item.name}`}
+                        className="flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:brightness-110"
+                      >
+                        <Plus className="size-3" />
+                      </motion.button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             )}
           </div>
