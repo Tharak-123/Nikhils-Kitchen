@@ -11,6 +11,8 @@ import DeliveryRegister from "@/pages/DeliveryRegister";
 import { SignInPage, SignUpPage } from "@/pages/AuthPages";
 import { Button } from "@/components/ui/button";
 import CustomerNotificationSync from "@/components/CustomerNotificationSync";
+import { DeveloperModalProvider } from "@/components/DeveloperSheet";
+import Footer from "@/components/Footer";
 import { HiluxScrollProvider } from "@/components/HiluxMobileKitchen";
 import NavigationHeader from "@/components/NavigationHeader";
 import SoundUnlockBanner from "@/components/SoundUnlockBanner";
@@ -37,36 +39,41 @@ function NotFound() {
 export default function App() {
   useRealtimeSync();
   const location = useLocation();
+  const hasPageFooter = location.pathname === "/" || location.pathname.startsWith("/menu");
+  const isDeliveryDashboard = location.pathname === "/delivery";
 
   return (
-    <HiluxScrollProvider>
-      <PortalIntroProvider>
-        <SoundUnlockBanner />
-        <CustomerNotificationSync />
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0.72, filter: "blur(8px)" }}
-            animate={{ opacity: 1, filter: "blur(0px)" }}
-            transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
-          >
-            <Routes location={location}>
-              <Route path="/" element={<Landing />} />
-              <Route path="/menu" element={<Menu />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/orders" element={<Orders />} />
-              <Route path="/orders/:orderId" element={<OrderTrack />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/kitchen" element={<AdminDashboard />} />
-              <Route path="/delivery" element={<DeliveryPortal />} />
-              <Route path="/delivery/register" element={<DeliveryRegister />} />
-              <Route path="/sign-in/*" element={<SignInPage />} />
-              <Route path="/sign-up/*" element={<SignUpPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </motion.div>
-        </AnimatePresence>
-      </PortalIntroProvider>
-    </HiluxScrollProvider>
+    <DeveloperModalProvider>
+      <HiluxScrollProvider>
+        <PortalIntroProvider>
+          <SoundUnlockBanner />
+          <CustomerNotificationSync />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0.72, filter: "blur(8px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)" }}
+              transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+            >
+              <Routes location={location}>
+                <Route path="/" element={<Landing />} />
+                <Route path="/menu" element={<Menu />} />
+                <Route path="/checkout" element={<Checkout />} />
+                <Route path="/orders" element={<Orders />} />
+                <Route path="/orders/:orderId" element={<OrderTrack />} />
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/kitchen" element={<AdminDashboard />} />
+                <Route path="/delivery" element={<DeliveryPortal />} />
+                <Route path="/delivery/register" element={<DeliveryRegister />} />
+                <Route path="/sign-in/*" element={<SignInPage />} />
+                <Route path="/sign-up/*" element={<SignUpPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+              {!hasPageFooter && <Footer className={isDeliveryDashboard ? "pb-28" : undefined} />}
+            </motion.div>
+          </AnimatePresence>
+        </PortalIntroProvider>
+      </HiluxScrollProvider>
+    </DeveloperModalProvider>
   );
 }

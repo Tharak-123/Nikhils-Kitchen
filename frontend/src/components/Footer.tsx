@@ -1,13 +1,12 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { ExternalLink, MapPin, Phone } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
-import DeveloperSheet from "@/components/DeveloperSheet";
 import { useHiluxScroll } from "@/components/HiluxMobileKitchen";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { buttonVariants } from "@/components/ui/button";
 import { DEVELOPER_CONFIG } from "@/data/developerConfig";
+import { useDeveloperModal } from "@/lib/developerModalContext";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
@@ -18,19 +17,23 @@ import {
 import { hapticTap } from "@/lib/haptics";
 import { waLink } from "@/lib/whatsapp";
 import type { KitchenSettings } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface FooterProps {
   settings?: KitchenSettings;
+  className?: string;
 }
 
-export default function Footer({ settings }: FooterProps) {
-  const [devSheetOpen, setDevSheetOpen] = useState(false);
+export default function Footer({ settings, className }: FooterProps) {
+  const { openDeveloperModal } = useDeveloperModal();
   const { isDriving, triggerDrive } = useHiluxScroll();
   const kitchenName = settings?.kitchen_name ?? BRAND_NAME;
 
   return (
-    <>
-      <footer className="border-t border-border bg-secondary/30" data-testid="site-footer">
+    <footer
+      className={cn("relative z-20 border-t border-border bg-secondary/30", className)}
+      data-testid="site-footer"
+    >
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
@@ -99,31 +102,36 @@ export default function Footer({ settings }: FooterProps) {
             </div>
             <motion.button
               type="button"
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
               whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              transition={{
-                opacity: { duration: 0.8, ease: [0.32, 0.72, 0, 1] },
-                y: { duration: 0.8, ease: [0.32, 0.72, 0, 1] },
-                scale: { type: "spring", stiffness: 360, damping: 24 },
-              }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 380, damping: 24 }}
               onClick={() => {
                 hapticTap(10);
-                setDevSheetOpen(true);
+                openDeveloperModal();
               }}
               data-testid="footer-developer-credit"
-              className="group relative inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/70 px-4 py-1.5 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-[20px] transition-colors hover:border-amber-500/40 hover:text-foreground will-change-transform"
+              className="group relative z-20 inline-flex cursor-pointer pointer-events-auto items-center gap-1.5 rounded-full border border-amber-500/35 bg-card/85 px-4 py-2 text-xs font-semibold text-foreground shadow-md backdrop-blur-xl transition-colors hover:border-amber-400/70 will-change-transform"
             >
-              <span className="pointer-events-none absolute -inset-1 -z-10 rounded-full bg-gradient-to-r from-[#DC2626]/0 via-[#F59E0B]/0 to-[#DC2626]/0 opacity-0 blur-md transition-opacity duration-300 group-hover:from-[#DC2626]/30 group-hover:via-[#F59E0B]/25 group-hover:to-[#DC2626]/30 group-hover:opacity-100" />
-              <span>Engineered with ❤️ by {DEVELOPER_CONFIG.shortName}</span>
+              {/* Subtle glowing border pulse */}
+              <motion.span
+                aria-hidden="true"
+                animate={{ opacity: [0.3, 0.75, 0.3] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                className="pointer-events-none absolute -inset-[2px] -z-10 rounded-full bg-gradient-to-r from-[#DC2626]/35 via-[#F59E0B]/40 to-[#06B6D4]/30 blur-sm"
+              />
+              <span>Engineered with</span>
+              <motion.span
+                aria-hidden="true"
+                animate={{ scale: [1, 1.24, 1, 1.16, 1] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                className="inline-block will-change-transform"
+              >
+                ❤️
+              </motion.span>
+              <span>by {DEVELOPER_CONFIG.shortName}</span>
             </motion.button>
           </div>
         </div>
       </footer>
-
-      <DeveloperSheet open={devSheetOpen} onClose={() => setDevSheetOpen(false)} />
-    </>
   );
 }
