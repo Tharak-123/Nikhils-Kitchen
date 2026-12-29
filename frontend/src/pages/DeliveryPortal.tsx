@@ -16,6 +16,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   UserPlus,
@@ -28,6 +29,7 @@ import {
 import MilestoneCelebrationModal from "@/components/MilestoneCelebrationModal";
 import NavigationHeader from "@/components/NavigationHeader";
 import PayoutMeterCard from "@/components/PayoutMeterCard";
+import { usePortalIntro } from "@/components/PortalIntroController";
 import SlideToOrder from "@/components/SlideToOrder";
 import StatusBadge from "@/components/StatusBadge";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -176,6 +178,7 @@ function PrepCountdownRing({ createdAt, etaMinutes = 25 }: { createdAt: string; 
 
 export default function DeliveryPortal() {
   const { mode, devAuthEnabled, isLoaded, isSignedIn, devSignIn } = useAppAuth();
+  const { replayCurrentIntro } = usePortalIntro();
   const { role, isLoading: meLoading } = useMe();
   const qc = useQueryClient();
   const [soundMuted, toggleSoundMuted] = useSoundMuted();
@@ -620,6 +623,21 @@ export default function DeliveryPortal() {
             >
               <Sparkles className="size-3.5 text-amber-400" />
               Test Sound
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                hapticTap(8);
+                replayCurrentIntro();
+              }}
+              className="gap-1.5 rounded-full border-white/15"
+              data-testid="rider-replay-intro-btn"
+            >
+              <RotateCcw className="size-3.5 text-amber-400" />
+              Replay Intro
             </Button>
 
             <Link to="/delivery/register">

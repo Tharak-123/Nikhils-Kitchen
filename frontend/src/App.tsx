@@ -14,7 +14,7 @@ import CustomerNotificationSync from "@/components/CustomerNotificationSync";
 import { HiluxScrollProvider } from "@/components/HiluxMobileKitchen";
 import NavigationHeader from "@/components/NavigationHeader";
 import SoundUnlockBanner from "@/components/SoundUnlockBanner";
-import SplashScreen from "@/components/SplashScreen";
+import { PortalIntroProvider } from "@/components/PortalIntroController";
 import { useRealtimeSync } from "@/lib/useRealtimeSync";
 
 function NotFound() {
@@ -40,31 +40,33 @@ export default function App() {
 
   return (
     <HiluxScrollProvider>
-      <SplashScreen />
-      <SoundUnlockBanner />
-      <CustomerNotificationSync />
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0.92 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-        >
-          <Routes location={location}>
-            <Route path="/" element={<Landing />} />
-            <Route path="/menu" element={<Menu />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/orders/:orderId" element={<OrderTrack />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/delivery" element={<DeliveryPortal />} />
-            <Route path="/delivery/register" element={<DeliveryRegister />} />
-            <Route path="/sign-in/*" element={<SignInPage />} />
-            <Route path="/sign-up/*" element={<SignUpPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </motion.div>
-      </AnimatePresence>
+      <PortalIntroProvider>
+        <SoundUnlockBanner />
+        <CustomerNotificationSync />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0.72, filter: "blur(8px)" }}
+            animate={{ opacity: 1, filter: "blur(0px)" }}
+            transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
+          >
+            <Routes location={location}>
+              <Route path="/" element={<Landing />} />
+              <Route path="/menu" element={<Menu />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/orders" element={<Orders />} />
+              <Route path="/orders/:orderId" element={<OrderTrack />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/kitchen" element={<AdminDashboard />} />
+              <Route path="/delivery" element={<DeliveryPortal />} />
+              <Route path="/delivery/register" element={<DeliveryRegister />} />
+              <Route path="/sign-in/*" element={<SignInPage />} />
+              <Route path="/sign-up/*" element={<SignUpPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </motion.div>
+        </AnimatePresence>
+      </PortalIntroProvider>
     </HiluxScrollProvider>
   );
 }

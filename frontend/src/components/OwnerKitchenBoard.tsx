@@ -250,14 +250,49 @@ export default function OwnerKitchenBoard({
         }}
         className="will-change-transform"
       >
-        <Card className="border-border bg-card shadow-md">
+        <Card
+          className={
+            o.status === "preparing"
+              ? "border-amber-500/40 bg-card shadow-md ring-1 ring-amber-500/20"
+              : o.status === "placed"
+                ? "border-red-500/40 bg-card shadow-md ring-1 ring-red-500/20"
+                : "border-border bg-card shadow-md"
+          }
+        >
           <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
             <div>
               <p className="tabular-nums font-mono text-sm font-bold text-primary">#{o.number}</p>
               <p className="text-sm font-semibold text-foreground">{o.customer_name}</p>
               <p className="tabular-nums text-xs text-muted-foreground">{fmtDateTime(o.created_at)}</p>
             </div>
-            <StatusBadge status={o.status} />
+            <div className="flex items-center gap-2">
+              {o.status === "placed" && (
+                <span
+                  className="relative flex size-3.5 items-center justify-center"
+                  title="New Order Alert"
+                  aria-hidden="true"
+                >
+                  <motion.span
+                    className="absolute inset-0 rounded-full bg-red-500"
+                    animate={{ scale: [1, 2.2], opacity: [0.75, 0] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
+                  />
+                  <span className="relative size-2 rounded-full bg-red-500" />
+                </span>
+              )}
+              {o.status === "preparing" && (
+                <motion.span
+                  className="inline-flex items-center justify-center rounded-full bg-amber-500/15 p-1 text-amber-400"
+                  animate={{ scale: [1, 1.18, 1], opacity: [0.8, 1, 0.8] }}
+                  transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+                  title="On the Flame"
+                  aria-hidden="true"
+                >
+                  <Flame className="size-3.5" />
+                </motion.span>
+              )}
+              <StatusBadge status={o.status} />
+            </div>
           </CardHeader>
 
           <CardContent className="space-y-3 text-xs">

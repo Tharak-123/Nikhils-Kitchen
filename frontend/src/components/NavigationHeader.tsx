@@ -10,6 +10,7 @@ import {
   Menu as MenuIcon,
   Moon,
   Phone,
+  RotateCcw,
   ShoppingBag,
   ShoppingCart,
   Sun,
@@ -24,6 +25,7 @@ import AnimatedPrice from "@/components/AnimatedPrice";
 import BrandLogo from "@/components/BrandLogo";
 import CartDrawer from "@/components/CartDrawer";
 import { useHiluxScroll } from "@/components/HiluxMobileKitchen";
+import { usePortalIntro } from "@/components/PortalIntroController";
 import { useCart } from "@/components/CartContext";
 import { apiGet } from "@/lib/api";
 import {
@@ -67,6 +69,7 @@ export default function NavigationHeader() {
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { isDriving, triggerDrive } = useHiluxScroll();
+  const { activePortal, replayCurrentIntro } = usePortalIntro();
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -149,6 +152,25 @@ export default function NavigationHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
+          {/* Replay Portal Intro */}
+          {activePortal && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="inline-flex h-8 gap-1.5 rounded-full border border-border/60 bg-secondary/40 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                hapticTap(8);
+                replayCurrentIntro();
+              }}
+              data-testid="nav-replay-intro-btn"
+              title="Replay Portal Intro Animation"
+            >
+              <RotateCcw className="size-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Replay Intro</span>
+            </Button>
+          )}
+
           {/* Sound Mute / Unmute toggle */}
           <Button
             type="button"
