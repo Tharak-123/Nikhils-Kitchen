@@ -51,6 +51,9 @@ class OrderCreate(BaseModel):
     whatsapp_bill_opt_in: bool = True
     address: str = Field(min_length=10, max_length=500)
     note: str = Field(default="", max_length=500)
+    delivery_distance_km: Optional[float] = Field(default=None, ge=0, le=50)
+    customer_lat: Optional[float] = None
+    customer_lng: Optional[float] = None
     payment_method: Literal["upi"] = "upi"
     payment_app: Literal["paytm", "gpay", "phonepe", "upi"] = "upi"
     utr: str = Field(min_length=6, max_length=40)
@@ -71,6 +74,8 @@ class Order(BaseModel):
     subtotal: float
     discount: float = 0.0
     delivery_fee: float
+    delivery_distance_km: float = 1.5
+    rider_net_payout: Optional[float] = None
     platform_fee: float = 10.0
     total: float
     coupon_code: Optional[str] = None
@@ -81,6 +86,7 @@ class Order(BaseModel):
     utr: str = ""
     payment_status: str = "pending"
     status: str = "placed"
+    milestone_bonus_unlocked: Optional[float] = None
     partner_id: Optional[str] = None
     partner_name: Optional[str] = None
     partner_phone: Optional[str] = None
@@ -138,6 +144,31 @@ class VoucherOut(BaseModel):
     min_order: float
     used: bool = False
     created_at: datetime
+
+
+class RiderPayoutSummary(BaseModel):
+    """Strict rider-facing earnings view — never exposes restaurant holdbacks or reserve mechanics."""
+    today_completed_orders: int = 0
+    today_net_earnings: float = 0.0
+    avg_payout_per_order: float = 0.0
+    today_distance_km: float = 0.0
+    daily_target: float = 600.0
+    lifetime_completed_orders: int = 0
+    loyalty_bonus_earned: float = 0.0
+    weekly_bars: List[dict] = Field(default_factory=list)
+
+
+class AdminRiderBonusEntry(BaseModel):
+    """Admin-only ledger view showing gross delivery fees, net rider payout, and silent ₹2 reserve pool."""
+    partner_id: str
+    partner_name: str
+    partner_phone: str = ""
+    lifetime_completed_orders: int = 0
+    milestone_cycle_progress: int = 0
+    gross_delivery_fees: float = 0.0
+    net_paid_to_rider: float = 0.0
+    silent_reserve_balance: float = 0.0
+    loyalty_bonuses_awarded: float = 0.0
 
 
 class LoyaltySummary(BaseModel):

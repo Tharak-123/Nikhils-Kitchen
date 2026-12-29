@@ -10,7 +10,11 @@ class KitchenSettings(BaseModel):
     support_phone: str = "7337331372"
     upi_id: str = "paytm.s2flwsl@pty"
     upi_name: str = "Nikhil's Cloud Kitchen"
-    delivery_fee: float = Field(default=45, ge=0)
+    delivery_fee: float = Field(default=25, ge=0)
+    per_km_fee: float = Field(default=10, ge=0)
+    free_km_limit: float = Field(default=2.0, ge=0)
+    origin_lat: float = 14.7502
+    origin_lng: float = 78.5481
     platform_fee: float = Field(default=10.0, ge=0)
     free_delivery_above: float = Field(default=0, ge=0)
     kitchen_open: bool = True
@@ -30,6 +34,10 @@ class SettingsUpdate(BaseModel):
     upi_id: str | None = Field(default=None, max_length=120)
     upi_name: str | None = Field(default=None, max_length=120)
     delivery_fee: float | None = Field(default=None, ge=0)
+    per_km_fee: float | None = Field(default=None, ge=0)
+    free_km_limit: float | None = Field(default=None, ge=0)
+    origin_lat: float | None = None
+    origin_lng: float | None = None
     platform_fee: float | None = Field(default=None, ge=0)
     free_delivery_above: float | None = Field(default=None, ge=0)
     kitchen_open: bool | None = None

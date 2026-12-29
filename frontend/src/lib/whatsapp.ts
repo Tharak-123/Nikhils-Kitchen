@@ -74,7 +74,7 @@ export function buildWhatsAppBillMessage(order: Order, settings?: KitchenSetting
     ...itemLines,
     `━━━━━━━━━━━━━━━━━━━━`,
     `• *Item Total:* ${formatRupees(order.subtotal)}`,
-    `• *Delivery Fee:* ${order.delivery_fee === 0 ? "FREE 🎉" : formatRupees(order.delivery_fee)}`,
+    `• *Delivery Fee${order.delivery_distance_km ? ` (${order.delivery_distance_km.toFixed(1)} km)` : ""}:* ${order.delivery_fee === 0 ? "FREE 🎉" : formatRupees(order.delivery_fee)}`,
     `• *Platform & App Maintenance Fee:* ₹${platformFee.toFixed(2)}`,
     ...(order.discount > 0
       ? [`• *Discount / Coupon (${order.coupon_code || "Reward"}):* -${formatRupees(order.discount)}`]

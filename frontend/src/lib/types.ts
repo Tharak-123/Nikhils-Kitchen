@@ -86,10 +86,13 @@ export interface Order {
   subtotal: number;
   discount: number;
   delivery_fee: number;
+  delivery_distance_km?: number;
+  rider_net_payout?: number;
   platform_fee?: number;
   total: number;
   coupon_code?: string | null;
   loyalty_reward_unlocked?: string | null;
+  milestone_bonus_unlocked?: number | null;
   order_sequence_for_user?: number;
   payment_method: PaymentMethod;
   payment_app?: PaymentApp;
@@ -120,6 +123,9 @@ export interface OrderCreateBody {
   whatsapp_bill_opt_in?: boolean;
   address: string;
   note: string;
+  delivery_distance_km?: number;
+  customer_lat?: number;
+  customer_lng?: number;
   payment_method: PaymentMethod;
   payment_app: PaymentApp;
   utr: string;
@@ -161,6 +167,10 @@ export interface KitchenSettings {
   upi_id: string;
   upi_name: string;
   delivery_fee: number;
+  per_km_fee?: number;
+  free_km_limit?: number;
+  origin_lat?: number;
+  origin_lng?: number;
   platform_fee?: number;
   free_delivery_above: number;
   kitchen_open: boolean;
@@ -178,6 +188,31 @@ export interface Me {
   email: string;
   phone: string;
   env?: string;
+}
+
+export interface RiderPayoutSummary {
+  today_completed_orders: number;
+  today_net_earnings: floatOrNum;
+  avg_payout_per_order: number;
+  today_distance_km: number;
+  daily_target: number;
+  lifetime_completed_orders: number;
+  loyalty_bonus_earned: number;
+  weekly_bars: { day: string; amount: number }[];
+}
+
+type floatOrNum = number;
+
+export interface AdminRiderBonusEntry {
+  partner_id: string;
+  partner_name: string;
+  partner_phone: string;
+  lifetime_completed_orders: number;
+  milestone_cycle_progress: number;
+  gross_delivery_fees: number;
+  net_paid_to_rider: number;
+  silent_reserve_balance: number;
+  loyalty_bonuses_awarded: number;
 }
 
 export interface UsersResponse {

@@ -25,7 +25,9 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import MilestoneCelebrationModal from "@/components/MilestoneCelebrationModal";
 import NavigationHeader from "@/components/NavigationHeader";
+import PayoutMeterCard from "@/components/PayoutMeterCard";
 import SlideToOrder from "@/components/SlideToOrder";
 import StatusBadge from "@/components/StatusBadge";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -44,6 +46,7 @@ import {
   CALL_DEVELOPER_TEL,
   KITCHEN_LOCATION_URL,
 } from "@/lib/brand";
+import { computeTripEarnings } from "@/lib/deliveryPricing";
 import { publishDeliverySync, clearDeliverySync } from "@/lib/deliverySync";
 import { fmtDateTime, inr, PAYMENT_LABELS } from "@/lib/format";
 import { hapticSuccess, hapticTap } from "@/lib/haptics";
@@ -56,7 +59,7 @@ import {
 } from "@/lib/soundEffects";
 import { useMe } from "@/lib/useMe";
 import { waLink, waMessages } from "@/lib/whatsapp";
-import type { KitchenSettings, Order, OrderStatus } from "@/lib/types";
+import type { KitchenSettings, Order, OrderStatus, RiderPayoutSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ISSUE_PRESETS = [
@@ -85,7 +88,7 @@ const DEMO_SAMPLE_ORDER: Order = {
   customer_name: "Ananya Sharma",
   customer_phone: "9876543210",
   whatsapp_number: "919876543210",
-  address: "Flat 304, Oakridge Residency, Near Metro Pillar 14, Madhapur",
+  address: "Flat 304, Oakridge Residency, Near Metro Pillar 14, Mydukur Rd",
   note: "Ring bell twice · Extra Mirchi Ka Salan",
   items: [
     { item_id: "1", name: "Chicken Dum Biryani", price: 199, qty: 2, is_veg: false, variant: "Full" },
@@ -93,9 +96,11 @@ const DEMO_SAMPLE_ORDER: Order = {
   ],
   subtotal: 597,
   discount: 0,
-  delivery_fee: 45,
+  delivery_fee: 37,
+  delivery_distance_km: 3.2,
+  rider_net_payout: 35,
   platform_fee: 10,
-  total: 652,
+  total: 644,
   payment_method: "upi",
   payment_app: "paytm",
   utr: "PAYTM43612894",
@@ -106,6 +111,28 @@ const DEMO_SAMPLE_ORDER: Order = {
   partner_phone: "9876500001",
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
+};
+
+const SAMPLE_DISTANCES = [1.4, 1.8, 2.3, 2.7, 3.2, 1.6, 2.9, 3.5, 1.9, 2.4];
+
+interface QaMeterDelta {
+  orders: number;
+  net: number;
+  km: number;
+  bonusEarned: number;
+  grossCollected: number;
+  poolHeld: number;
+  weeklyByDay: Record<string, number>;
+}
+
+const EMPTY_QA_DELTA: QaMeterDelta = {
+  orders: 0,
+  net: 0,
+  km: 0,
+  bonusEarned: 0,
+  grossCollected: 0,
+  poolHeld: 0,
+  weeklyByDay: {},
 };
 
 function PrepCountdownRing({ createdAt, etaMinutes = 25 }: { createdAt: string; etaMinutes?: number }) {
@@ -163,6 +190,8 @@ export default function DeliveryPortal() {
   const [proofOtp, setProofOtp] = useState<Record<string, string>>({});
   const [proofPhoto, setProofPhoto] = useState<Record<string, string>>({});
   const [showConfetti, setShowConfetti] = useState(false);
+  const [milestoneModalBonus, setMilestoneModalBonus] = useState<number | null>(null);
+  const [qaDelta, setQaDelta] = useState<QaMeterDelta>(EMPTY_QA_DELTA);
   const prevStatusesRef = useRef<Record<string, OrderStatus>>({});
 
   const partnerProfile = useMemo<RedactedPartnerProfile | null>(() => {
@@ -200,6 +229,13 @@ export default function DeliveryPortal() {
     refetchInterval: dutyOnline ? 5000 : false,
   });
 
+  const { data: payoutSummary } = useQuery({
+    queryKey: ["delivery-payout-summary"],
+    queryFn: () => apiGet<RiderPayoutSummary>("/delivery/payout-summary"),
+    enabled: canDeliver,
+    refetchInterval: 8000,
+  });
+
   // Automatically trigger catchy Rider audio chimes whenever an order enters preparing / ready / delivered
   useEffect(() => {
     const list = orders ?? [];
@@ -229,13 +265,21 @@ export default function DeliveryPortal() {
         playDeliveredSound();
         setShowConfetti(true);
         setTimeout(() => setShowConfetti(false), 1400);
-        toast.success(`Order #${updated.number} completed! ₹45 payout added.`);
+        const earned = updated.rider_net_payout ?? 23;
+        toast.success(`Order #${updated.number} completed! ${inr(earned)} added to earnings.`);
+        if (updated.milestone_bonus_unlocked && updated.milestone_bonus_unlocked > 0) {
+          setTimeout(() => {
+            playRiderReadyPickupChime();
+            setMilestoneModalBonus(updated.milestone_bonus_unlocked ?? 200);
+          }, 450);
+        }
       } else {
         playCustomerStatusChime(updated.status);
         toast.success(`Order #${updated.number} → ${updated.status.replace(/_/g, " ")}`);
       }
       publishDeliverySync({ status: updated.status, partnerName: updated.partner_name ?? undefined });
       void qc.invalidateQueries({ queryKey: ["delivery-orders"] });
+      void qc.invalidateQueries({ queryKey: ["delivery-payout-summary"] });
       void qc.invalidateQueries({ queryKey: ["orders"] });
     },
     onError: (e) => {
@@ -255,12 +299,85 @@ export default function DeliveryPortal() {
       void qc.invalidateQueries({ queryKey: ["order", updated.id] });
     },
     onError: (_e, vars) => {
-      // Fallback to demo notification sync if order isn't backed remotely
       publishDeliverySync({ issueNote: vars.issue, issueAt: Date.now() });
       toast.success(`Sent status alert: ${vars.issue}`);
       setIssueSheetOrder(null);
     },
   });
+
+  const recordCompletedSimOrders = (countToAdd: number, distances: number[]) => {
+    setQaDelta((prev) => {
+      const baseOrders = payoutSummary?.lifetime_completed_orders ?? 0;
+      const beforeTotal = baseOrders + prev.orders;
+      const afterTotal = beforeTotal + countToAdd;
+
+      let addedNet = 0;
+      let addedGross = 0;
+      let addedKm = 0;
+      for (let i = 0; i < countToAdd; i++) {
+        const d = distances[i % distances.length];
+        const net = computeTripEarnings(d);
+        addedNet += net;
+        addedGross += net + 2;
+        addedKm += d;
+      }
+
+      const prevPool = prev.poolHeld + countToAdd * 2;
+      let nextBonusEarned = prev.bonusEarned;
+      let nextPool = prevPool;
+      let triggeredMilestone: number | null = null;
+
+      if (Math.floor(beforeTotal / 100) < Math.floor(afterTotal / 100)) {
+        triggeredMilestone = Math.max(200, prevPool);
+        nextBonusEarned += triggeredMilestone;
+        addedNet += triggeredMilestone;
+        nextPool = Math.max(0, prevPool - triggeredMilestone);
+      }
+
+      const todayAbbr = new Date().toLocaleDateString("en-US", { weekday: "short" }).slice(0, 3);
+      const nextWeekly = {
+        ...prev.weeklyByDay,
+        [todayAbbr]: Math.round((prev.weeklyByDay[todayAbbr] ?? 0) + addedNet),
+      };
+
+      try {
+        localStorage.setItem(
+          "nk_qa_admin_pool_v1",
+          JSON.stringify({
+            partner_id: partnerProfile?.phone || "demo-rider",
+            partner_name: partnerProfile?.fullName || "Raju Rider",
+            partner_phone: partnerProfile?.phone || "9876500001",
+            lifetime_completed_orders: afterTotal,
+            milestone_cycle_progress: afterTotal % 100,
+            gross_delivery_fees: Math.round(prev.grossCollected + addedGross),
+            net_paid_to_rider: Math.round(prev.net + addedNet),
+            silent_reserve_balance: nextPool,
+            loyalty_bonuses_awarded: nextBonusEarned,
+          }),
+        );
+      } catch {
+        // ignore
+      }
+
+      if (triggeredMilestone) {
+        setTimeout(() => {
+          playRiderReadyPickupChime();
+          playDeliveredSound();
+          setMilestoneModalBonus(triggeredMilestone);
+        }, 250);
+      }
+
+      return {
+        orders: prev.orders + countToAdd,
+        net: Math.round((prev.net + addedNet) * 100) / 100,
+        km: Math.round((prev.km + addedKm) * 10) / 10,
+        bonusEarned: nextBonusEarned,
+        grossCollected: prev.grossCollected + addedGross,
+        poolHeld: nextPool,
+        weeklyByDay: nextWeekly,
+      };
+    });
+  };
 
   const triggerSimulatedStatus = (simStage: "preparing" | "ready" | "out_for_delivery" | "reached_location" | "delivered") => {
     hapticSuccess();
@@ -285,7 +402,8 @@ export default function DeliveryPortal() {
       playDeliveredSound();
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 1400);
-      toast.success("Simulating DELIVERED · Celebration chime + ₹45 payout!");
+      recordCompletedSimOrders(1, [base.delivery_distance_km ?? 3.2]);
+      toast.success(`Simulating DELIVERED · ${inr(base.rider_net_payout ?? 35)} earned!`);
     }
 
     publishDeliverySync({ status: mapped, partnerName: partnerProfile?.fullName || "Raju Rider" });
@@ -308,6 +426,38 @@ export default function DeliveryPortal() {
     toast.success(`Proof photo attached (${file.name})`);
   };
 
+  const mergedSummary: RiderPayoutSummary = useMemo(() => {
+    const base = payoutSummary ?? {
+      today_completed_orders: 0,
+      today_net_earnings: 0,
+      avg_payout_per_order: 0,
+      today_distance_km: 0,
+      daily_target: 600,
+      lifetime_completed_orders: 0,
+      loyalty_bonus_earned: 0,
+      weekly_bars: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({
+        day,
+        amount: 0,
+      })),
+    };
+    const totalOrders = base.today_completed_orders + qaDelta.orders;
+    const totalNet = Math.round((base.today_net_earnings + qaDelta.net) * 100) / 100;
+    const totalKm = Math.round((base.today_distance_km + qaDelta.km) * 10) / 10;
+    return {
+      today_completed_orders: totalOrders,
+      today_net_earnings: totalNet,
+      avg_payout_per_order: totalOrders > 0 ? Math.round((totalNet / totalOrders) * 100) / 100 : 0,
+      today_distance_km: totalKm,
+      daily_target: base.daily_target || 600,
+      lifetime_completed_orders: base.lifetime_completed_orders + qaDelta.orders,
+      loyalty_bonus_earned: base.loyalty_bonus_earned + qaDelta.bonusEarned,
+      weekly_bars: base.weekly_bars.map((b) => ({
+        day: b.day,
+        amount: Math.round((b.amount + (qaDelta.weeklyByDay[b.day] ?? 0)) * 100) / 100,
+      })),
+    };
+  }, [payoutSummary, qaDelta]);
+
   if (!isLoaded || (isSignedIn && meLoading)) {
     return (
       <div className="flex min-h-svh items-center justify-center bg-background text-muted-foreground">
@@ -328,9 +478,7 @@ export default function DeliveryPortal() {
             Delivery Agent Portal
           </h1>
           <p className="text-sm text-muted-foreground">
-            {isSignedIn
-              ? "Complete partner onboarding or switch to Delivery Partner access to start accepting runs."
-              : "Onboard as a verified Nikhil's Cloud Kitchen delivery partner or sign in to view live runs."}
+            Complete partner onboarding or switch to Delivery Partner access to start accepting runs.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link to="/delivery/register">
@@ -359,17 +507,12 @@ export default function DeliveryPortal() {
   const kitchenName = settings?.kitchen_name ?? BRAND_NAME;
   const backendRuns = orders ?? [];
   const allRuns = demoOrder ? [demoOrder, ...backendRuns] : backendRuns;
-  const completedCount = allRuns.filter((o) => o.status === "delivered").length;
-  const earningsToday = completedCount * 45;
-  const earningsProgress = Math.min(1, Math.max(0.08, completedCount / 12));
-  const ringR = 26;
-  const ringC = 2 * Math.PI * ringR;
 
   return (
     <div className="min-h-svh bg-[#0D0F12] pb-28 text-foreground">
       <NavigationHeader />
 
-      {/* Confetti overlay on completion */}
+      {/* Confetti overlay on delivery completion */}
       <AnimatePresence>
         {showConfetti && (
           <div className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden">
@@ -387,8 +530,15 @@ export default function DeliveryPortal() {
         )}
       </AnimatePresence>
 
+      {/* Surprise 100-Order Milestone Celebration Modal */}
+      <MilestoneCelebrationModal
+        bonusAmount={milestoneModalBonus}
+        milestoneOrders={Math.max(100, Math.floor(mergedSummary.lifetime_completed_orders / 100) * 100)}
+        onClose={() => setMilestoneModalBonus(null)}
+      />
+
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
-        {/* iOS Glass Header Controls: Duty Toggle, Connectivity, Mute, Test Sound */}
+        {/* iOS Glass Header Controls */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[26px] border border-white/15 bg-card/70 p-4 shadow-xl backdrop-blur-xl">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -416,7 +566,6 @@ export default function DeliveryPortal() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* iOS Spring Duty Toggle */}
             <button
               type="button"
               onClick={() => {
@@ -482,56 +631,29 @@ export default function DeliveryPortal() {
           </div>
         </div>
 
-        {/* Daily Earnings Ring Widget */}
-        <div className="grid gap-4 sm:grid-cols-3" data-testid="rider-earnings-widget">
-          <div className="flex items-center gap-4 rounded-[24px] border border-white/15 bg-card/70 p-4 shadow-lg backdrop-blur-xl sm:col-span-2">
-            <div className="relative flex size-16 shrink-0 items-center justify-center">
-              <svg className="size-16 -rotate-90" viewBox="0 0 64 64">
-                <circle cx="32" cy="32" r={ringR} fill="none" stroke="currentColor" strokeWidth="6" className="text-white/10" />
-                <motion.circle
-                  cx="32"
-                  cy="32"
-                  r={ringR}
-                  fill="none"
-                  stroke="#10B981"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeDasharray={ringC}
-                  initial={{ strokeDashoffset: ringC }}
-                  animate={{ strokeDashoffset: ringC * (1 - earningsProgress) }}
-                  transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
-                />
-              </svg>
-              <span className="tabular-nums absolute font-mono text-xs font-bold text-emerald-400">
-                {completedCount}/12
-              </span>
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-xs text-muted-foreground">Today&apos;s Delivery Earnings (₹45 / run)</p>
-              <p className="tabular-nums font-mono text-2xl font-black text-foreground">{inr(earningsToday)}</p>
-              <p className="tabular-nums text-[11px] text-muted-foreground">
-                {completedCount} completed · Active shift: 3.5 hrs
-              </p>
-            </div>
-          </div>
+        {/* Visual iOS Fitness-style Rider Payout Meter & Weekly Spark-Bars */}
+        <PayoutMeterCard summary={mergedSummary} />
 
-          <button
-            type="button"
-            onClick={() => {
-              hapticTap(10);
-              const firstActive = allRuns.find((o) => o.status !== "delivered" && o.status !== "cancelled") ?? allRuns[0] ?? DEMO_SAMPLE_ORDER;
-              setIssueSheetOrder(firstActive);
-            }}
-            data-testid="rider-open-issue-sheet-btn"
-            className="flex flex-col items-start justify-between rounded-[24px] border border-amber-500/30 bg-amber-500/10 p-4 text-left backdrop-blur-xl transition-colors hover:bg-amber-500/15"
-          >
-            <AlertTriangle className="size-5 text-amber-400" />
-            <div>
-              <p className="font-heading text-sm font-bold text-foreground">Quick Issue Alert</p>
-              <p className="text-[11px] text-muted-foreground">Send 1-tap update to customer</p>
-            </div>
-          </button>
-        </div>
+        {/* Quick Issue Alert shortcut */}
+        <button
+          type="button"
+          onClick={() => {
+            hapticTap(10);
+            const firstActive =
+              allRuns.find((o) => o.status !== "delivered" && o.status !== "cancelled") ??
+              allRuns[0] ??
+              DEMO_SAMPLE_ORDER;
+            setIssueSheetOrder(firstActive);
+          }}
+          data-testid="rider-open-issue-sheet-btn"
+          className="flex w-full items-center justify-between rounded-[22px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-left backdrop-blur-xl transition-colors hover:bg-amber-500/15"
+        >
+          <span className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
+            <AlertTriangle className="size-4 text-amber-400" />
+            Report Live Delay / Issue to Customer
+          </span>
+          <span className="text-[11px] font-medium text-amber-300">1-Tap Presets →</span>
+        </button>
 
         {/* Active Delivery Runs */}
         {!dutyOnline ? (
@@ -554,7 +676,7 @@ export default function DeliveryPortal() {
               <Bike className="size-10 text-muted-foreground" />
               <p className="font-heading font-bold text-foreground">No live runs assigned yet</p>
               <p className="max-w-sm text-xs text-muted-foreground">
-                Assigned orders appear automatically. You can also test audio &amp; swipe states below using Simulate Status!
+                Assigned orders appear automatically. Test audio, swipe delivery states, and payout growth using Simulate Status below!
               </p>
               <Button
                 type="button"
@@ -575,6 +697,8 @@ export default function DeliveryPortal() {
               const showCustomerExpanded = ["out_for_delivery", "reached_location", "delivered"].includes(
                 order.status,
               );
+              const tripKm = order.delivery_distance_km ?? 1.5;
+              const tripNet = order.rider_net_payout ?? computeTripEarnings(tripKm);
               const sliderConfig =
                 order.status === "out_for_delivery"
                   ? { label: "Swipe to Confirm Reached", next: "reached_location" as OrderStatus }
@@ -610,10 +734,12 @@ export default function DeliveryPortal() {
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
                       <StatusBadge status={order.status} />
-                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400">
-                        {order.payment_status === "paid" || order.payment_method === "upi"
-                          ? `Prepaid · ${PAYMENT_LABELS[order.payment_app || "upi"] ?? "UPI QR"}`
-                          : "Cash"}
+                      {/* Trip Payout Pill (shows only net trip payout & distance) */}
+                      <span
+                        className="tabular-nums rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-0.5 font-mono text-xs font-bold text-emerald-400"
+                        data-testid={`rider-trip-payout-${order.id}`}
+                      >
+                        {tripKm.toFixed(1)} km · Earn {inr(tripNet)}
                       </span>
                     </div>
                   </CardHeader>
@@ -623,8 +749,10 @@ export default function DeliveryPortal() {
                     <div className="rounded-2xl border border-white/10 bg-secondary/35 p-3">
                       <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
                         <span className="font-semibold uppercase tracking-wider">Order Items</span>
-                        <span className="tabular-nums font-mono font-bold text-foreground">
-                          {inr(order.total)} · +₹45 Fee
+                        <span className="rounded-full border border-white/10 bg-card px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                          {order.payment_status === "paid" || order.payment_method === "upi"
+                            ? `Prepaid · ${PAYMENT_LABELS[order.payment_app || "upi"] ?? "UPI QR"}`
+                            : "Cash"}
                         </span>
                       </div>
                       <ul className="space-y-1 text-xs text-foreground">
@@ -664,7 +792,7 @@ export default function DeliveryPortal() {
                       </a>
                     </div>
 
-                    {/* Customer Card (expanded prominently on pickup/out-for-delivery) */}
+                    {/* Customer Card */}
                     <div
                       className={cn(
                         "space-y-2.5 rounded-2xl border p-3.5 transition-all",
@@ -676,7 +804,7 @@ export default function DeliveryPortal() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                            Drop-off · {order.customer_name}
+                            Drop-off · {order.customer_name} ({tripKm.toFixed(1)} km)
                           </p>
                           <p className="mt-1 flex items-start gap-1.5 text-xs text-foreground">
                             <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" />
@@ -713,7 +841,6 @@ export default function DeliveryPortal() {
                       </div>
                     </div>
 
-                    {/* Optional OTP / Proof capture before final completion */}
                     {order.status === "reached_location" && (
                       <div className="grid gap-2 rounded-2xl border border-white/15 bg-secondary/40 p-3 sm:grid-cols-2">
                         <Input
@@ -735,7 +862,6 @@ export default function DeliveryPortal() {
                       </div>
                     )}
 
-                    {/* iOS Swipe-to-Act Slider */}
                     {sliderConfig && (
                       <SlideToOrder
                         key={`${order.id}-${order.status}`}
@@ -749,7 +875,7 @@ export default function DeliveryPortal() {
                       <div className="flex items-center justify-between rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-400">
                         <span className="flex items-center gap-1.5">
                           <CheckCircle2 className="size-4" />
-                          Delivery Completed · ₹45 Payout Credited
+                          Delivery Completed · {inr(tripNet)} Credited
                         </span>
                         {order.id === DEMO_SAMPLE_ORDER.id && (
                           <button
@@ -773,12 +899,12 @@ export default function DeliveryPortal() {
         )}
       </main>
 
-      {/* Support FAB — 1-tap call to Admin / Developer */}
+      {/* Support FAB */}
       <a
         href={CALL_DEVELOPER_TEL}
         data-testid="rider-support-fab"
         title={`Support: ${CALL_DEVELOPER_DISPLAY}`}
-        className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-white/20 bg-primary px-4 py-3 text-xs font-bold text-primary-foreground shadow-2xl shadow-primary/40 transition-transform hover:scale-105 sm:right-6"
+        className="fixed bottom-24 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-white/20 bg-primary px-4 py-3 text-xs font-bold text-primary-foreground shadow-2xl shadow-primary/40 transition-transform hover:scale-105 sm:right-6"
       >
         <Phone className="size-4" />
         Support · {CALL_DEVELOPER_DISPLAY}
@@ -842,12 +968,12 @@ export default function DeliveryPortal() {
         )}
       </AnimatePresence>
 
-      {/* Collapsible QA "Simulate Status" Floating Bar */}
-      <div className="fixed bottom-3 left-3 right-3 z-40 mx-auto max-w-3xl rounded-2xl border border-white/15 bg-[#14171D]/90 p-2.5 shadow-2xl backdrop-blur-xl">
+      {/* Collapsible QA "Simulate Status" Floating Bar (+10 Simulated Orders) */}
+      <div className="fixed bottom-3 left-3 right-3 z-40 mx-auto max-w-4xl rounded-2xl border border-white/15 bg-[#14171D]/95 p-2.5 shadow-2xl backdrop-blur-xl">
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-amber-400">
             <FlaskConical className="size-3.5" />
-            QA Simulate Status &amp; Audio
+            QA Simulate Status &amp; Payouts
           </span>
           <button
             type="button"
@@ -889,6 +1015,21 @@ export default function DeliveryPortal() {
                 {btn.label}
               </Button>
             ))}
+
+            <Button
+              type="button"
+              size="xs"
+              onClick={() => {
+                hapticSuccess();
+                playDeliveredSound();
+                recordCompletedSimOrders(10, SAMPLE_DISTANCES);
+                toast.success("+10 Simulated Orders credited to Payout Meter!");
+              }}
+              data-testid="qa-sim-plus-10"
+              className="rounded-full bg-emerald-600 text-[11px] font-bold text-white hover:bg-emerald-500"
+            >
+              +10 Simulated Orders
+            </Button>
           </div>
         )}
       </div>

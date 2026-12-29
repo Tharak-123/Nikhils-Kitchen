@@ -17,7 +17,11 @@ SETTINGS = {
     "support_phone": "7337331372",
     "upi_id": "paytm.s2flwsl@pty",
     "upi_name": "Nikhil's Cloud Kitchen",
-    "delivery_fee": 45,
+    "delivery_fee": 25,
+    "per_km_fee": 10,
+    "free_km_limit": 2.0,
+    "origin_lat": 14.7502,
+    "origin_lng": 78.5481,
     "platform_fee": 10.0,
     "free_delivery_above": 0,
     "kitchen_open": True,
@@ -41,6 +45,8 @@ async def _sync_catalog(force_menu: bool = False) -> int:
         or "Gachibowli" in str(existing_settings.get("address", ""))
         or not existing_settings.get("location_url")
         or "platform_fee" not in existing_settings
+        or "origin_lat" not in existing_settings
+        or existing_settings.get("delivery_fee") == 45
     )
     if needs_settings_upgrade:
         await db.settings.update_one({"id": "kitchen"}, {"$set": SETTINGS}, upsert=True)

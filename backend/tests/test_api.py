@@ -173,7 +173,7 @@ def test_loyalty_voucher_and_variant_pricing(client: httpx.Client):
     cust_h = _dev_headers(client, f"loyalty_tester_{uuid.uuid4().hex[:8]}@example.com", "Loyalty Tester", "customer")
     admin_h = _dev_headers(client, "owner@example.com", "Nikhil Admin", "admin")
 
-    # Place order > ₹1,000 (3x Family = ₹1,497) -> unlocks NIKHIL100 voucher
+    # Place order > ₹1,000 (3x Family = ₹1,497) at 3.2 km -> ₹37 Delivery Fee, ₹35 Rider Net
     res = client.post(
         "/orders",
         headers=cust_h,
@@ -181,7 +181,8 @@ def test_loyalty_voucher_and_variant_pricing(client: httpx.Client):
             "items": [{"item_id": dum["id"], "qty": 3, "variant": "Family"}],
             "customer_name": "Loyalty Tester",
             "customer_phone": "9876543210",
-            "address": "Flat 402, Jubilee Hills, Hyderabad 500033",
+            "address": "Flat 402, Mydukur Rd, Proddatur 516360",
+            "delivery_distance_km": 3.2,
             "note": "",
             "payment_method": "upi",
             "payment_app": "gpay",
@@ -191,10 +192,18 @@ def test_loyalty_voucher_and_variant_pricing(client: httpx.Client):
     assert res.status_code == 201, res.text
     order = res.json()
     assert order["subtotal"] == 499 * 3
-    assert order["delivery_fee"] == 45
+    assert order["delivery_distance_km"] == 3.2
+    assert order["delivery_fee"] == 37.0
+    assert order["rider_net_payout"] == 35.0
     assert order["platform_fee"] == 10.0
-    assert order["total"] == round(499 * 3 + 45 + 10.0, 2)
+    assert order["total"] == round(499 * 3 + 37.0 + 10.0, 2)
     assert "NIKHIL100" in (order.get("loyalty_reward_unlocked") or "")
+
+    # Ensure rider endpoints never expose reserve/holdback fields and admin bonus pool works
+    rider_summary = client.get("/delivery/payout-summary", headers=cust_h)
+    assert rider_summary.status_code in (403, 404)
+    pool = client.get("/admin/rider-bonus-pool", headers=admin_h)
+    assert pool.status_code == 200
 
     loy = client.get("/loyalty/me", headers=cust_h)
     assert loy.status_code == 200

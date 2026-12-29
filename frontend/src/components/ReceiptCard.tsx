@@ -295,7 +295,9 @@ export default function ReceiptCard({ order, settings }: ReceiptCardProps) {
             <span className="tabular-nums font-mono text-foreground">{inr(order.subtotal)}</span>
           </div>
           <div className="flex justify-between text-muted-foreground">
-            <span>Delivery Fee</span>
+            <span>
+              Delivery Fee{order.delivery_distance_km ? ` (${order.delivery_distance_km.toFixed(1)} km)` : ""}
+            </span>
             <span className="tabular-nums font-mono text-foreground">
               {order.delivery_fee === 0 ? "FREE" : inr(order.delivery_fee)}
             </span>

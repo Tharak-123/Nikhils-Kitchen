@@ -8,6 +8,7 @@ import {
   Crown,
   ExternalLink,
   Loader2,
+  LocateFixed,
   MapPin,
   ShieldCheck,
   Smartphone,
@@ -31,6 +32,12 @@ import {
   OFFICIAL_QR_PRIMARY,
   OFFICIAL_UPI_ID,
 } from "@/lib/brand";
+import {
+  calculateDistanceDeliveryFee,
+  DELIVERY_AREA_PINS,
+  haversineKm,
+  KITCHEN_ORIGIN,
+} from "@/lib/deliveryPricing";
 import { inr } from "@/lib/format";
 import { hapticSuccess, hapticTap } from "@/lib/haptics";
 import { playOrderPlacedSound } from "@/lib/soundEffects";
@@ -70,6 +77,10 @@ export default function Checkout() {
   const [touchedName, setTouchedName] = useState(false);
   const [touchedPhone, setTouchedPhone] = useState(false);
   const [touchedWhatsapp, setTouchedWhatsapp] = useState(false);
+  const [distanceKm, setDistanceKm] = useState<number>(1.8);
+  const [selectedPinLabel, setSelectedPinLabel] = useState<string>("YMR Colony");
+  const [customerCoords, setCustomerCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -98,7 +109,12 @@ export default function Checkout() {
   }, [me, phone, touchedWhatsapp]);
 
   const upiId = settings?.upi_id || OFFICIAL_UPI_ID;
-  const baseFee = settings?.delivery_fee ?? 45;
+  const baseFee = calculateDistanceDeliveryFee(
+    distanceKm,
+    settings?.delivery_fee ?? 25,
+    settings?.free_km_limit ?? 2,
+    settings?.per_km_fee ?? 10,
+  );
   const platformFee = settings?.platform_fee ?? 10.0;
   const sixthEligible = !!(loyalty?.next_is_sixth && subtotal > 1000);
 
@@ -190,6 +206,9 @@ export default function Checkout() {
       whatsapp_bill_opt_in: whatsappOptIn,
       address,
       note,
+      delivery_distance_km: distanceKm,
+      customer_lat: customerCoords?.lat,
+      customer_lng: customerCoords?.lng,
       payment_method: "upi",
       payment_app: paymentApp,
       utr: utr.trim(),
@@ -352,6 +371,112 @@ export default function Checkout() {
                       placeholder="Less spicy, extra chutney…"
                       data-testid="checkout-input-note"
                     />
+                  </div>
+
+                  {/* Location-Based Dynamic Distance & Delivery Fee Pin */}
+                  <div className="space-y-3 rounded-2xl border border-primary/25 bg-secondary/35 p-4 sm:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                          <MapPin className="size-3.5 text-primary" />
+                          Location &amp; Distance Pricing
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          0–2 km: ₹25 · Above 2 km: +₹10/km from {KITCHEN_ORIGIN.label}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="tabular-nums rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-bold text-emerald-400"
+                          data-testid="checkout-distance-badge"
+                        >
+                          {distanceKm.toFixed(1)} km · ₹{baseFee} Delivery
+                        </span>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          disabled={locatingGps}
+                          className="gap-1 rounded-full"
+                          data-testid="checkout-gps-btn"
+                          onClick={() => {
+                            if (!navigator.geolocation) {
+                              toast.error("GPS unavailable — select an area pin or adjust distance");
+                              return;
+                            }
+                            setLocatingGps(true);
+                            navigator.geolocation.getCurrentPosition(
+                              (pos) => {
+                                const km = haversineKm(
+                                  settings?.origin_lat ?? KITCHEN_ORIGIN.lat,
+                                  settings?.origin_lng ?? KITCHEN_ORIGIN.lng,
+                                  pos.coords.latitude,
+                                  pos.coords.longitude,
+                                );
+                                setCustomerCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                                setDistanceKm(Math.min(15, Math.max(0.5, km)));
+                                setSelectedPinLabel("Live GPS");
+                                setLocatingGps(false);
+                                toast.success(`Detected ${km.toFixed(1)} km from kitchen`);
+                              },
+                              () => {
+                                setLocatingGps(false);
+                                toast.info("Could not read GPS — choose a quick area pin or slider");
+                              },
+                              { timeout: 6000 },
+                            );
+                          }}
+                        >
+                          <LocateFixed className="size-3.5 text-primary" />
+                          {locatingGps ? "Locating..." : "Use GPS"}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {DELIVERY_AREA_PINS.map((pin) => (
+                        <button
+                          key={pin.label}
+                          type="button"
+                          onClick={() => {
+                            hapticTap(8);
+                            setDistanceKm(pin.distanceKm);
+                            setCustomerCoords({ lat: pin.lat, lng: pin.lng });
+                            setSelectedPinLabel(pin.label);
+                          }}
+                          className={cn(
+                            "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all",
+                            selectedPinLabel === pin.label
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-card text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {pin.label} ({pin.distanceKm} km)
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <span>Adjust delivery pin distance</span>
+                        <span className="tabular-nums font-mono">{distanceKm.toFixed(1)} km</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.5}
+                        max={12}
+                        step={0.1}
+                        value={distanceKm}
+                        onChange={(e) => {
+                          setDistanceKm(Number(e.target.value));
+                          setCustomerCoords(null);
+                          setSelectedPinLabel("Custom Pin");
+                        }}
+                        aria-label="Delivery distance in kilometers"
+                        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-border accent-primary"
+                        data-testid="checkout-distance-slider"
+                      />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -522,7 +647,7 @@ export default function Checkout() {
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span>Delivery Fee (Flat)</span>
+                      <span>Delivery Fee ({distanceKm.toFixed(1)} km)</span>
                       <span className="tabular-nums font-mono">{fee === 0 ? "FREE" : inr(fee)}</span>
                     </div>
                     <div className="flex justify-between">

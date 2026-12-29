@@ -43,7 +43,7 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
     staleTime: 60_000,
   });
 
-  const deliveryFeeAmount = settings?.delivery_fee ?? 45;
+  const deliveryFeeAmount = settings?.delivery_fee ?? 25;
   const platformFee = settings?.platform_fee ?? 10.0;
   const freeAbove = settings?.free_delivery_above ?? 0;
   const fee = freeAbove > 0 && subtotal >= freeAbove ? 0 : deliveryFeeAmount;
@@ -181,7 +181,7 @@ export default function CartDrawer({ open, onOpenChange }: { open: boolean; onOp
                 <span className="tabular-nums font-mono">{inr(subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm text-muted-foreground">
-                <span>Delivery fee (Flat)</span>
+                <span>Delivery fee (from ₹{deliveryFeeAmount} · 0–2 km)</span>
                 <span className="tabular-nums font-mono">{fee === 0 ? "FREE" : inr(fee)}</span>
               </div>
               <div className="flex justify-between text-sm text-muted-foreground">

@@ -4,8 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  Award,
   CheckCircle2,
   ChefHat,
+  ChevronDown,
+  ChevronUp,
   Film,
   ImageIcon,
   Loader2,
@@ -33,6 +36,7 @@ import { inr } from "@/lib/format";
 import { hapticTap } from "@/lib/haptics";
 import { useMe } from "@/lib/useMe";
 import type {
+  AdminRiderBonusEntry,
   KitchenSettings,
   MenuItem,
   MenuItemInput,
@@ -60,6 +64,7 @@ export default function AdminDashboard() {
   const [menuAuditFilter, setMenuAuditFilter] = useState<"all" | "audited" | "flagged">("all");
   const [menuSearch, setMenuSearch] = useState("");
   const [imageDrafts, setImageDrafts] = useState<Record<string, string>>({});
+  const [poolPanelOpen, setPoolPanelOpen] = useState(true);
 
   const isAdmin = role === "admin";
 
@@ -93,6 +98,13 @@ export default function AdminDashboard() {
     queryKey: ["admin-users"],
     queryFn: () => apiGet<UsersResponse>("/users"),
     enabled: isAdmin,
+  });
+
+  const { data: riderBonusPool } = useQuery({
+    queryKey: ["admin-rider-bonus-pool"],
+    queryFn: () => apiGet<AdminRiderBonusEntry[]>("/admin/rider-bonus-pool"),
+    enabled: isAdmin,
+    refetchInterval: 8000,
   });
 
   const partners = (usersData?.users ?? []).filter((u) => u.role === "partner");
@@ -804,8 +816,102 @@ export default function AdminDashboard() {
             )}
           </TabsContent>
 
-          {/* Team */}
-          <TabsContent value="team">
+          {/* Team & Admin-Only Rider Bonus Pool */}
+          <TabsContent value="team" className="space-y-6">
+            {/* Collapsible Admin-Only Silent ₹2 Reserve & 100-Order Milestone Ledger */}
+            <Card className="rounded-[24px] border-amber-500/30 bg-card shadow-lg" data-testid="admin-rider-bonus-pool">
+              <CardHeader className="flex flex-row items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2 font-heading text-lg">
+                    <Award className="size-5 text-amber-500" />
+                    Rider Bonus Pool Ledger (Admin Only)
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    Tracks Gross Delivery Fees, Net Paid to Riders, Silent ₹2/order Reserve Pool &amp; 100-Order Milestone Progress.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPoolPanelOpen((v) => !v)}
+                  className="gap-1.5 rounded-full"
+                >
+                  {poolPanelOpen ? (
+                    <>
+                      Collapse <ChevronUp className="size-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Expand <ChevronDown className="size-3.5" />
+                    </>
+                  )}
+                </Button>
+              </CardHeader>
+              {poolPanelOpen && (
+                <CardContent className="space-y-3">
+                  {(() => {
+                    const liveEntries = riderBonusPool ?? [];
+                    let qaEntry: AdminRiderBonusEntry | null = null;
+                    try {
+                      const raw = localStorage.getItem("nk_qa_admin_pool_v1");
+                      if (raw) qaEntry = JSON.parse(raw) as AdminRiderBonusEntry;
+                    } catch {
+                      // ignore
+                    }
+                    const rows = liveEntries.length > 0 ? liveEntries : qaEntry ? [qaEntry] : [];
+                    if (rows.length === 0) {
+                      return (
+                        <p className="text-xs text-muted-foreground">
+                          No completed rider deliveries recorded yet. Complete orders or run QA simulation in /delivery to inspect reserve balances.
+                        </p>
+                      );
+                    }
+                    return rows.map((entry) => (
+                      <div
+                        key={entry.partner_id}
+                        className="grid gap-3 rounded-2xl border border-border bg-secondary/40 p-4 sm:grid-cols-5"
+                      >
+                        <div>
+                          <p className="font-heading text-sm font-bold text-foreground">{entry.partner_name}</p>
+                          <p className="text-[11px] text-muted-foreground">{entry.partner_phone || entry.partner_id}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Gross Collected</p>
+                          <p className="tabular-nums font-mono text-sm font-bold text-foreground">
+                            {inr(entry.gross_delivery_fees)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Net Paid Rider</p>
+                          <p className="tabular-nums font-mono text-sm font-bold text-emerald-500">
+                            {inr(entry.net_paid_to_rider)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Silent Reserve (₹2/ord)</p>
+                          <p className="tabular-nums font-mono text-sm font-bold text-amber-500">
+                            {inr(entry.silent_reserve_balance)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">100-Order Milestone</p>
+                          <p className="tabular-nums font-mono text-sm font-bold text-primary">
+                            {entry.milestone_cycle_progress} / 100
+                          </p>
+                          {entry.loyalty_bonuses_awarded > 0 && (
+                            <p className="tabular-nums text-[10px] text-emerald-500">
+                              Awarded: {inr(entry.loyalty_bonuses_awarded)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ));
+                  })()}
+                </CardContent>
+              )}
+            </Card>
+
             <Card className="rounded-[24px] border-border bg-card">
               <CardHeader>
                 <CardTitle className="font-heading text-lg">Users, roles &amp; rider phones</CardTitle>

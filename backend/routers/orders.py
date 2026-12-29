@@ -1,3 +1,4 @@
+import math
 import uuid
 from datetime import datetime, time, timezone
 from typing import List
@@ -11,6 +12,7 @@ from lib.events import event_bus
 from models.orders import (
     ADDON_PRICES,
     PORTION_SURCHARGES,
+    AdminRiderBonusEntry,
     LoyaltySummary,
     Order,
     OrderAssignIn,
@@ -22,6 +24,7 @@ from models.orders import (
     OrderStatusIn,
     OrderTrackingIn,
     PartnerRegisterIn,
+    RiderPayoutSummary,
     VoucherOut,
 )
 from routers.settings import get_settings
@@ -54,8 +57,103 @@ def _aware(dt: datetime) -> datetime:
 
 
 def _as_order(doc: dict) -> Order:
-    doc = {**doc, "created_at": _aware(doc["created_at"]), "updated_at": _aware(doc["updated_at"])}
-    return Order(**doc)
+    dist = float(doc.get("delivery_distance_km") or 1.5)
+    gross = float(doc.get("gross_delivery_fee") or max(25.0, doc.get("delivery_fee", 25.0)))
+    net = float(doc.get("rider_net_payout") if doc.get("rider_net_payout") is not None else max(23.0, gross - 2.0))
+    clean = {
+        k: v
+        for k, v in doc.items()
+        if k not in ("bonus_reserve", "gross_delivery_fee")
+    }
+    clean.update({
+        "delivery_distance_km": dist,
+        "rider_net_payout": round(net, 2),
+        "created_at": _aware(doc["created_at"]),
+        "updated_at": _aware(doc["updated_at"]),
+    })
+    return Order(**clean)
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r = 6371.0
+    dlat = math.radians(lat2 - lat1)
+    dlng = math.radians(lng2 - lng1)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlng / 2) ** 2
+    )
+    return round(2 * r * math.asin(min(1.0, math.sqrt(a))), 2)
+
+
+def _calculate_distance_fee(distance_km: float, settings) -> float:
+    d = max(0.0, round(float(distance_km), 2))
+    base = float(getattr(settings, "delivery_fee", 25.0) or 25.0)
+    limit = float(getattr(settings, "free_km_limit", 2.0) or 2.0)
+    per_km = float(getattr(settings, "per_km_fee", 10.0) or 10.0)
+    if d <= limit:
+        return round(max(25.0, base), 2)
+    extra = round((d - limit) * per_km, 4)
+    return float(round(max(25.0, base)) + math.ceil(extra))
+
+
+async def _credit_rider_ledger(doc: dict, now: datetime) -> float | None:
+    """Silently credits ₹2 bonus reserve + rider net payout on completed deliveries."""
+    pid = doc.get("partner_id")
+    if not pid:
+        return None
+    gross = float(doc.get("gross_delivery_fee") or max(25.0, doc.get("delivery_fee", 25.0)))
+    reserve = 2.0
+    net = float(doc.get("rider_net_payout") if doc.get("rider_net_payout") is not None else max(23.0, gross - reserve))
+    dist = float(doc.get("delivery_distance_km") or 1.5)
+    today_key = now.strftime("%Y-%m-%d")
+    day_abbr = now.strftime("%a")
+
+    existing = await db.rider_ledgers.find_one({"partner_id": pid}) or {}
+    lifetime_orders = int(existing.get("lifetime_completed_orders", 0)) + 1
+    lifetime_gross = round(float(existing.get("lifetime_gross_fees", 0.0)) + gross, 2)
+    lifetime_net = round(float(existing.get("lifetime_net_paid", 0.0)) + net, 2)
+    pool_bal = round(float(existing.get("bonus_pool_balance", 0.0)) + reserve, 2)
+    bonus_awarded_total = float(existing.get("loyalty_bonuses_awarded", 0.0))
+
+    daily_map = dict(existing.get("daily_stats") or {})
+    day_row = dict(daily_map.get(today_key) or {"orders": 0, "net": 0.0, "km": 0.0})
+    day_row["orders"] = int(day_row.get("orders", 0)) + 1
+    day_row["net"] = round(float(day_row.get("net", 0.0)) + net, 2)
+    day_row["km"] = round(float(day_row.get("km", 0.0)) + dist, 2)
+
+    weekly_map = dict(existing.get("weekly_earnings") or {})
+    weekly_map[day_abbr] = round(float(weekly_map.get(day_abbr, 0.0)) + net, 2)
+
+    milestone_unlocked: float | None = None
+    if lifetime_orders > 0 and lifetime_orders % 100 == 0:
+        milestone_unlocked = round(pool_bal, 2)
+        bonus_awarded_total = round(bonus_awarded_total + milestone_unlocked, 2)
+        lifetime_net = round(lifetime_net + milestone_unlocked, 2)
+        day_row["net"] = round(float(day_row["net"]) + milestone_unlocked, 2)
+        weekly_map[day_abbr] = round(float(weekly_map[day_abbr]) + milestone_unlocked, 2)
+        pool_bal = 0.0
+
+    daily_map[today_key] = day_row
+    await db.rider_ledgers.update_one(
+        {"partner_id": pid},
+        {
+            "$set": {
+                "partner_id": pid,
+                "partner_name": doc.get("partner_name") or existing.get("partner_name") or "Delivery Partner",
+                "partner_phone": doc.get("partner_phone") or existing.get("partner_phone") or "",
+                "lifetime_completed_orders": lifetime_orders,
+                "lifetime_gross_fees": lifetime_gross,
+                "lifetime_net_paid": lifetime_net,
+                "bonus_pool_balance": pool_bal,
+                "loyalty_bonuses_awarded": bonus_awarded_total,
+                "daily_stats": daily_map,
+                "weekly_earnings": weekly_map,
+                "updated_at": now,
+            }
+        },
+        upsert=True,
+    )
+    return milestone_unlocked
 
 
 async def _next_number() -> int:
@@ -163,8 +261,21 @@ async def create_order(body: OrderCreate, member: dict = Depends(current_member)
         ))
 
     subtotal = round(sum(i.price * i.qty for i in items), 2)
+    if body.customer_lat is not None and body.customer_lng is not None:
+        distance_km = _haversine_km(
+            float(getattr(settings, "origin_lat", 14.7502)),
+            float(getattr(settings, "origin_lng", 78.5481)),
+            body.customer_lat,
+            body.customer_lng,
+        )
+    elif body.delivery_distance_km is not None:
+        distance_km = round(float(body.delivery_distance_km), 2)
+    else:
+        distance_km = 1.5
+
+    gross_trip_fee = _calculate_distance_fee(distance_km, settings)
     delivery_fee = (
-        float(settings.delivery_fee)
+        gross_trip_fee
         if settings.free_delivery_above <= 0 or subtotal < settings.free_delivery_above
         else 0.0
     )
@@ -230,6 +341,7 @@ async def create_order(body: OrderCreate, member: dict = Depends(current_member)
     if len(wa_digits) == 10:
         wa_digits = f"91{wa_digits}"
 
+    rider_net_payout = round(max(23.0, gross_trip_fee - 2.0), 2)
     total = round(max(0.0, subtotal - discount) + delivery_fee + platform_fee, 2)
     order = Order(
         number=await _next_number(),
@@ -244,6 +356,8 @@ async def create_order(body: OrderCreate, member: dict = Depends(current_member)
         subtotal=subtotal,
         discount=discount,
         delivery_fee=delivery_fee,
+        delivery_distance_km=distance_km,
+        rider_net_payout=rider_net_payout,
         platform_fee=platform_fee,
         total=total,
         coupon_code=applied_coupon,
@@ -256,9 +370,63 @@ async def create_order(body: OrderCreate, member: dict = Depends(current_member)
         created_at=now,
         updated_at=now,
     )
-    await db.orders.insert_one(order.model_dump())
+    order_doc = {
+        **order.model_dump(),
+        "gross_delivery_fee": gross_trip_fee,
+        "bonus_reserve": 2.0,
+    }
+    await db.orders.insert_one(order_doc)
     event_bus.publish("order_updated", {"order_id": order.id, "status": order.status})
     return order
+
+
+@router.get("/delivery/payout-summary", response_model=RiderPayoutSummary)
+async def delivery_payout_summary(member: dict = Depends(require_role("partner", "admin"))):
+    """Clean rider payout meter & weekly earnings — zero internal reserve/holdback fields."""
+    pid = member["user_id"]
+    ledger = await db.rider_ledgers.find_one({"partner_id": pid}) or {}
+    today_key = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today_row = (ledger.get("daily_stats") or {}).get(today_key) or {}
+    today_orders = int(today_row.get("orders", 0))
+    today_net = round(float(today_row.get("net", 0.0)), 2)
+    today_km = round(float(today_row.get("km", 0.0)), 2)
+    avg_payout = round(today_net / today_orders, 2) if today_orders > 0 else 0.0
+    weekly_map = ledger.get("weekly_earnings") or {}
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    weekly_bars = [{"day": d, "amount": round(float(weekly_map.get(d, 0.0)), 2)} for d in days]
+    return RiderPayoutSummary(
+        today_completed_orders=today_orders,
+        today_net_earnings=today_net,
+        avg_payout_per_order=avg_payout,
+        today_distance_km=today_km,
+        daily_target=600.0,
+        lifetime_completed_orders=int(ledger.get("lifetime_completed_orders", 0)),
+        loyalty_bonus_earned=round(float(ledger.get("loyalty_bonuses_awarded", 0.0)), 2),
+        weekly_bars=weekly_bars,
+    )
+
+
+@router.get("/admin/rider-bonus-pool", response_model=List[AdminRiderBonusEntry])
+async def admin_rider_bonus_pool(admin: dict = Depends(require_role("admin"))):
+    """Admin-only view of gross delivery fees collected, net rider pay, and silent ₹2 reserve pool."""
+    docs = await db.rider_ledgers.find({}, {"_id": 0}).sort("lifetime_completed_orders", -1).to_list(200)
+    out: list[AdminRiderBonusEntry] = []
+    for d in docs:
+        lifetime = int(d.get("lifetime_completed_orders", 0))
+        out.append(
+            AdminRiderBonusEntry(
+                partner_id=d.get("partner_id", ""),
+                partner_name=d.get("partner_name", "Delivery Partner"),
+                partner_phone=d.get("partner_phone", ""),
+                lifetime_completed_orders=lifetime,
+                milestone_cycle_progress=lifetime % 100,
+                gross_delivery_fees=round(float(d.get("lifetime_gross_fees", 0.0)), 2),
+                net_paid_to_rider=round(float(d.get("lifetime_net_paid", 0.0)), 2),
+                silent_reserve_balance=round(float(d.get("bonus_pool_balance", 0.0)), 2),
+                loyalty_bonuses_awarded=round(float(d.get("loyalty_bonuses_awarded", 0.0)), 2),
+            )
+        )
+    return out
 
 
 @router.get("/delivery/orders", response_model=List[Order])
@@ -310,9 +478,15 @@ async def update_status(order_id: str, body: OrderStatusIn, member: dict = Depen
             detail=f"Cannot move an order from '{doc['status']}' to '{body.status}'",
         )
 
-    updates: dict = {"status": body.status, "updated_at": datetime.now(timezone.utc)}
+    now = datetime.now(timezone.utc)
+    updates: dict = {"status": body.status, "updated_at": now}
     if body.status == "delivered" and doc.get("payment_method") in ONLINE_UPI:
         updates["payment_status"] = "paid"
+    milestone_awarded: float | None = None
+    if body.status == "delivered" and doc.get("status") != "delivered":
+        milestone_awarded = await _credit_rider_ledger(doc, now)
+        if milestone_awarded is not None:
+            updates["milestone_bonus_unlocked"] = milestone_awarded
     doc = await db.orders.find_one_and_update(
         {"id": order_id}, {"$set": updates}, return_document=ReturnDocument.AFTER
     )
