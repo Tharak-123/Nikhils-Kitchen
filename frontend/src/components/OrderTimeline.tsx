@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Bike, Check, Flame, ShieldCheck, TicketCheck } from "lucide-react";
+import { BellRing, Bike, Check, Flame, MapPinCheck, ShieldCheck, TicketCheck } from "lucide-react";
+import HiluxSvgVehicle from "@/components/HiluxSvgVehicle";
 import type { OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface StageDef {
   title: string;
   subtitle: string;
-  kind: "accepted" | "flame" | "seal" | "delivery";
+  kind: "accepted" | "flame" | "seal" | "delivery" | "reached";
 }
 
 const STAGES: StageDef[] = [
   { title: "Order Accepted", subtitle: "Kitchen ticket confirmed", kind: "accepted" },
   { title: "On the Flame / Dum", subtitle: "Slow-cooked fresh to order", kind: "flame" },
-  { title: "Quality Check & Sealing", subtitle: "Tamper-proof seal applied", kind: "seal" },
-  { title: "Out for Delivery", subtitle: "Rider heading to your door", kind: "delivery" },
+  { title: "Ready to Dispatch", subtitle: "Tamper-proof seal applied", kind: "seal" },
+  { title: "Out for Delivery", subtitle: "Hilux en route to your door", kind: "delivery" },
+  { title: "Reached Location", subtitle: "At your doorstep!", kind: "reached" },
 ];
 
 function stageIndexForStatus(status: OrderStatus): { idx: number; delivered: boolean } {
@@ -29,8 +31,10 @@ function stageIndexForStatus(status: OrderStatus): { idx: number; delivered: boo
       return { idx: 2, delivered: false };
     case "out_for_delivery":
       return { idx: 3, delivered: false };
+    case "reached_location":
+      return { idx: 4, delivered: false };
     case "delivered":
-      return { idx: 3, delivered: true };
+      return { idx: 4, delivered: true };
     default:
       return { idx: 0, delivered: false };
   }
@@ -82,6 +86,24 @@ function StageVisual({ kind, active, done }: { kind: StageDef["kind"]; active: b
       </motion.div>
     );
   }
+  if (kind === "reached") {
+    return (
+      <motion.div
+        animate={active ? { scale: [1, 1.16, 1] } : undefined}
+        transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+        className={cn(
+          "flex size-9 items-center justify-center rounded-full",
+          done
+            ? "bg-emerald-500/15 text-emerald-500"
+            : active
+              ? "bg-emerald-500/20 text-emerald-400"
+              : "bg-secondary text-muted-foreground",
+        )}
+      >
+        {active ? <BellRing className="size-4" /> : <MapPinCheck className="size-4" />}
+      </motion.div>
+    );
+  }
   return (
     <motion.div
       initial={active ? { scale: 0.85 } : false}
@@ -100,15 +122,17 @@ function StageVisual({ kind, active, done }: { kind: StageDef["kind"]; active: b
   );
 }
 
-/** iOS Live Activity Order Tracker with animated visual stages & live ETA countdown. */
+/** iOS Live Activity Order Tracker with animated 5-stage progress, mini Hilux on route bar & live ETA countdown. */
 export default function OrderTimeline({
   status,
   createdAt,
   etaMinutes = 35,
+  pulseKey = 0,
 }: {
   status: OrderStatus;
   createdAt?: string;
   etaMinutes?: number;
+  pulseKey?: number;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -136,6 +160,8 @@ export default function OrderTimeline({
   let remainingLabel = `~${etaMinutes} min`;
   if (delivered) {
     remainingLabel = "Delivered";
+  } else if (status === "reached_location") {
+    remainingLabel = "At Door";
   } else if (createdAt) {
     const targetMs = new Date(createdAt).getTime() + etaMinutes * 60_000;
     const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
@@ -144,8 +170,13 @@ export default function OrderTimeline({
     remainingLabel = diffSec === 0 ? "Arriving now" : `${mins}:${String(secs).padStart(2, "0")}`;
   }
 
+  const showMiniHiluxOnBar = status === "out_for_delivery" || status === "reached_location";
+
   return (
-    <div
+    <motion.div
+      key={pulseKey}
+      animate={pulseKey > 0 ? { scale: [1, 1.015, 1] } : undefined}
+      transition={{ duration: 0.45 }}
       className="space-y-4 rounded-2xl border border-border bg-secondary/35 p-4"
       data-testid="order-track-timeline"
     >
@@ -155,7 +186,11 @@ export default function OrderTimeline({
             Live Kitchen Activity
           </p>
           <p className="font-heading text-base font-bold text-foreground">
-            {delivered ? "Delivered at your door" : status === "placed" ? "Waiting for kitchen confirmation" : STAGES[current].title}
+            {delivered
+              ? "Delivered at your door"
+              : status === "placed"
+                ? "Waiting for kitchen confirmation"
+                : STAGES[current].title}
           </p>
         </div>
         <div className="text-right">
@@ -164,21 +199,43 @@ export default function OrderTimeline({
         </div>
       </div>
 
-      {/* Smooth route progress bar */}
-      <div className="relative h-2 w-full overflow-hidden rounded-full bg-border">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${progressPct}%` }}
-          transition={{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }}
-          className={cn(
-            "h-full rounded-full",
-            delivered ? "bg-emerald-500" : "bg-gradient-to-r from-primary to-orange-400",
-          )}
-        />
+      {/* Smooth route progress bar with traveling mini crimson Hilux */}
+      <div className="relative pt-4">
+        <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-border">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
+            className={cn(
+              "h-full rounded-full",
+              delivered ? "bg-emerald-500" : "bg-gradient-to-r from-primary via-orange-500 to-amber-400",
+            )}
+          />
+        </div>
+
+        {showMiniHiluxOnBar && (
+          <motion.div
+            aria-hidden="true"
+            initial={false}
+            animate={{
+              left: `calc(${Math.min(92, Math.max(10, progressPct))}% - 22px)`,
+              y: [0, -2, 0],
+            }}
+            transition={{
+              left: { duration: 0.7, ease: [0.32, 0.72, 0, 1] },
+              y: { duration: 0.9, repeat: Infinity, ease: "easeInOut" },
+            }}
+            data-testid="timeline-mini-hilux"
+            className="pointer-events-none absolute -top-2.5 flex items-center"
+            style={{ transform: "rotate(-90deg)" }}
+          >
+            <HiluxSvgVehicle width={24} height={42} showBeams={true} spinningWheels={true} />
+          </motion.div>
+        )}
       </div>
 
-      {/* 4 visual stages */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {/* 5 visual stages */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         {STAGES.map((stage, i) => {
           const done = delivered || i < current;
           const active = !delivered && i === current;
@@ -206,6 +263,6 @@ export default function OrderTimeline({
           );
         })}
       </div>
-    </div>
+    </motion.div>
   );
 }

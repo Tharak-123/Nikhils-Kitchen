@@ -15,11 +15,13 @@ from models.orders import (
     Order,
     OrderAssignIn,
     OrderCreate,
+    OrderIssueIn,
     OrderItem,
     OrderPaymentIn,
     OrderStats,
     OrderStatusIn,
     OrderTrackingIn,
+    PartnerRegisterIn,
     VoucherOut,
 )
 from routers.settings import get_settings
@@ -32,9 +34,16 @@ ADMIN_FLOW = {
     "accepted": {"preparing", "cancelled"},
     "preparing": {"ready", "cancelled"},
     "ready": {"out_for_delivery"},
-    "out_for_delivery": {"delivered"},
+    "out_for_delivery": {"reached_location", "delivered"},
+    "reached_location": {"delivered"},
 }
-PARTNER_FLOW = {"out_for_delivery": {"delivered"}}
+PARTNER_FLOW = {
+    "accepted": {"preparing", "ready", "out_for_delivery"},
+    "preparing": {"ready", "out_for_delivery"},
+    "ready": {"out_for_delivery"},
+    "out_for_delivery": {"reached_location", "delivered"},
+    "reached_location": {"delivered"},
+}
 CUSTOMER_FLOW = {"placed": {"cancelled"}}
 ONLINE_UPI = {"upi"}
 
@@ -93,12 +102,12 @@ async def order_stats(admin: dict = Depends(require_role("admin"))):
             "revenue_today": {"$sum": {"$cond": [
                 {"$and": [
                     {"$gte": ["$created_at", start]},
-                    {"$in": ["$status", ["placed", "accepted", "preparing", "ready", "out_for_delivery", "delivered"]]},
+                    {"$in": ["$status", ["placed", "accepted", "preparing", "ready", "out_for_delivery", "reached_location", "delivered"]]},
                 ]},
                 "$total", 0,
             ]}},
             "pending_count": {"$sum": {"$cond": [{"$eq": ["$status", "placed"]}, 1, 0]}},
-            "active_deliveries": {"$sum": {"$cond": [{"$eq": ["$status", "out_for_delivery"]}, 1, 0]}},
+            "active_deliveries": {"$sum": {"$cond": [{"$in": ["$status", ["out_for_delivery", "reached_location"]]}, 1, 0]}},
         }}
     ]
     rows = await db.orders.aggregate(pipeline).to_list(1)
@@ -372,3 +381,50 @@ async def update_live_tracking(order_id: str, body: OrderTrackingIn, member: dic
     updated = _as_order(doc)
     event_bus.publish("order_updated", {"order_id": updated.id, "status": updated.status})
     return updated
+
+
+@router.patch("/orders/{order_id}/issue", response_model=Order)
+async def report_delivery_issue(order_id: str, body: OrderIssueIn, member: dict = Depends(require_role("admin", "partner"))):
+    """Publish a quick rider issue update (Delay at Kitchen, Traffic Delay, etc.) to customer tracking."""
+    doc = await _get_order_or_404(order_id)
+    if member["role"] == "partner" and doc.get("partner_id") != member["user_id"]:
+        raise HTTPException(status_code=404, detail="Order not found")
+    updated_doc = await db.orders.find_one_and_update(
+        {"id": order_id},
+        {"$set": {"rider_issue_note": body.issue.strip(), "updated_at": datetime.now(timezone.utc)}},
+        return_document=ReturnDocument.AFTER,
+    )
+    updated = _as_order(updated_doc)
+    event_bus.publish(
+        "order_updated",
+        {"order_id": updated.id, "status": updated.status, "issue": updated.rider_issue_note},
+    )
+    return updated
+
+
+@router.post("/delivery/register")
+async def register_partner(body: PartnerRegisterIn, member: dict = Depends(current_member)):
+    """Store redacted partner onboarding record (raw Aadhaar digits are never stored or returned)."""
+    now = datetime.now(timezone.utc)
+    record = {
+        "user_id": member["user_id"],
+        "full_name": body.full_name.strip(),
+        "phone": body.phone.strip(),
+        "aadhaar_status": "[Aadhaar Redacted]",
+        "vehicle_type": body.vehicle_type,
+        "vehicle_reg": body.vehicle_reg.strip().upper(),
+        "emergency_contact": body.emergency_contact.strip(),
+        "verified": True,
+        "updated_at": now,
+    }
+    await db.partner_profiles.update_one(
+        {"user_id": member["user_id"]}, {"$set": record}, upsert=True
+    )
+    return {
+        "verified": True,
+        "user_id": member["user_id"],
+        "full_name": record["full_name"],
+        "aadhaar_display": "[Aadhaar Redacted]",
+        "vehicle_type": record["vehicle_type"],
+        "vehicle_reg": record["vehicle_reg"],
+    }

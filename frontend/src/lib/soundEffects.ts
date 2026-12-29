@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 const MUTE_KEY = "nk_sound_muted_v1";
+const UNLOCK_KEY = "nk_audio_unlocked_v1";
 
 function readMuted(): boolean {
   try {
@@ -102,11 +103,135 @@ export function playPreparingSound(): void {
   playTone(554.37, 0.26, 0.14, "sine", 0.24);
 }
 
-/** Customer: Upbeat alert when rider heads out for delivery. */
+/** Customer: Upbeat alert / scooter whoosh when rider heads out for delivery. */
 export function playOutForDeliverySound(): void {
-  playTone(587.33, 0.14, 0.0, "triangle", 0.24);
-  playTone(783.99, 0.14, 0.12, "triangle", 0.26);
-  playTone(987.77, 0.28, 0.24, "triangle", 0.28);
+  withAudioContext((ctx) => {
+    try {
+      const dest = getDestination(ctx);
+      const now = ctx.currentTime;
+      // Soft scooter/Hilux breeze whoosh
+      const dur = 0.55;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(340, now);
+      filter.frequency.exponentialRampToValueAtTime(1250, now + 0.45);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      noise.start(now);
+      noise.stop(now + dur + 0.02);
+    } catch {
+      // ignore
+    }
+  });
+  playTone(587.33, 0.14, 0.05, "triangle", 0.24);
+  playTone(783.99, 0.14, 0.16, "triangle", 0.26);
+  playTone(1046.5, 0.28, 0.28, "triangle", 0.28);
+}
+
+/** Customer: Crisp bell when kitchen marks order READY_TO_DISPATCH. */
+export function playCustomerReadyBell(): void {
+  playTone(1046.5, 0.18, 0.0, "sine", 0.28);
+  playTone(1567.98, 0.34, 0.11, "sine", 0.28);
+}
+
+/** Customer: Gentle classic two-tone doorbell ("Ding-Dong!") when REACHED_LOCATION. */
+export function playDoorbellChime(): void {
+  playTone(659.25, 0.26, 0.0, "sine", 0.3);
+  playTone(523.25, 0.48, 0.24, "sine", 0.32);
+}
+
+/** Rider: Catchy upbeat alert loop when food is PREPARING ("Food Getting Ready"). */
+export function playRiderPreparingLoop(): void {
+  playTone(523.25, 0.14, 0.0, "triangle", 0.26);
+  playTone(659.25, 0.14, 0.14, "triangle", 0.28);
+  playTone(783.99, 0.18, 0.28, "triangle", 0.28);
+  playTone(659.25, 0.14, 0.48, "triangle", 0.26);
+  playTone(783.99, 0.26, 0.62, "triangle", 0.3);
+}
+
+/** Rider: Urgent, cheerful fanfare when order is READY_TO_PICKUP. */
+export function playRiderReadyPickupChime(): void {
+  playTone(783.99, 0.12, 0.0, "triangle", 0.3);
+  playTone(987.77, 0.12, 0.11, "triangle", 0.3);
+  playTone(1174.66, 0.14, 0.22, "triangle", 0.32);
+  playTone(1567.98, 0.35, 0.34, "sine", 0.34);
+}
+
+/** Play customer-facing status chime automatically on stage changes. */
+export function playCustomerStatusChime(status: string): void {
+  switch (status) {
+    case "preparing":
+      playPreparingSound();
+      break;
+    case "ready":
+      playCustomerReadyBell();
+      break;
+    case "out_for_delivery":
+      playOutForDeliverySound();
+      break;
+    case "reached_location":
+      playDoorbellChime();
+      break;
+    case "delivered":
+      playDeliveredSound();
+      break;
+    default:
+      playSuccessPopSound();
+  }
+}
+
+/** Unlock browser audio playback from explicit user gesture (persists across reloads). */
+export function unlockAudioEngine(): void {
+  try {
+    localStorage.setItem(UNLOCK_KEY, "true");
+  } catch {
+    // ignore
+  }
+  withAudioContext(() => {});
+  playSuccessPopSound();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("nk-audio-unlocked"));
+  }
+}
+
+export function useAudioUnlocked(): [boolean, () => void] {
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(UNLOCK_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setUnlocked(localStorage.getItem(UNLOCK_KEY) === "true");
+      } catch {
+        setUnlocked(true);
+      }
+    };
+    window.addEventListener("nk-audio-unlocked", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("nk-audio-unlocked", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  return [unlocked, unlockAudioEngine];
 }
 
 /** Customer: Pleasant arrival bell chime when delivered. */

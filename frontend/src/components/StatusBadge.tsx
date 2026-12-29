@@ -9,6 +9,7 @@ const STYLES: Record<OrderStatus, string> = {
   preparing: "bg-[#1E293B] text-[#93C5FD] border-[#60A5FA]/30",
   ready: "bg-[#14532D] text-[#BBF7D0] border-[#4ADE80]/30",
   out_for_delivery: "bg-[#064E3B] text-[#A7F3D0] border-[#6EE7B7]/30",
+  reached_location: "bg-[#065F46] text-[#A7F3D0] border-[#34D399]/35",
   delivered: "bg-[#064E3B] text-[#A7F3D0] border-[#6EE7B7]/30",
   rejected: "bg-[#450a0a] text-[#fecaca] border-[#f87171]/30",
   cancelled: "bg-[#450a0a] text-[#fecaca] border-[#f87171]/30",

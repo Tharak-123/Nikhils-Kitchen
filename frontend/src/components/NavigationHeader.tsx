@@ -54,6 +54,7 @@ const LINKS: NavLink_[] = [
   { to: "/orders", label: "My orders", icon: ShoppingBag, testid: "nav-link-orders", show: (r) => r !== undefined },
   { to: "/admin", label: "Kitchen HQ", icon: ChefHat, testid: "nav-link-admin", show: (r) => r === "admin" },
   { to: "/delivery", label: "Deliveries", icon: Bike, testid: "nav-link-delivery", show: (r) => r === "admin" || r === "partner" },
+  { to: "/delivery/register", label: "Ride With Us", icon: Bike, testid: "nav-link-delivery-register", show: (r) => r !== "admin" && r !== "partner" },
 ];
 
 export default function NavigationHeader() {

@@ -128,11 +128,39 @@ def test_full_order_lifecycle(client: httpx.Client):
     )
     assert dispatch.status_code == 200
 
+    reached = client.patch(
+        f"/orders/{order_id}/status", headers=partner_h, json={"status": "reached_location"}
+    )
+    assert reached.status_code == 200
+    assert reached.json()["status"] == "reached_location"
+
+    issue_res = client.patch(
+        f"/orders/{order_id}/issue", headers=partner_h, json={"issue": "Traffic Delay"}
+    )
+    assert issue_res.status_code == 200
+    assert issue_res.json()["rider_issue_note"] == "Traffic Delay"
+
     delivered = client.patch(
         f"/orders/{order_id}/status", headers=partner_h, json={"status": "delivered"}
     )
     assert delivered.status_code == 200
     assert delivered.json()["status"] == "delivered"
+
+    # Partner registration masks Aadhaar cleanly
+    reg = client.post(
+        "/delivery/register",
+        headers=partner_h,
+        json={
+            "full_name": "Raju Rider",
+            "phone": "9876500001",
+            "aadhaar_redacted": "[Aadhaar Redacted]",
+            "vehicle_type": "EV",
+            "vehicle_reg": "TS09NK8309",
+            "emergency_contact": "9876500002",
+        },
+    )
+    assert reg.status_code == 200
+    assert reg.json()["aadhaar_display"] == "[Aadhaar Redacted]"
 
     stats = client.get("/orders/stats", headers=admin_h)
     assert stats.status_code == 200

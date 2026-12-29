@@ -7,10 +7,13 @@ import Orders from "@/pages/Orders";
 import OrderTrack from "@/pages/OrderTrack";
 import AdminDashboard from "@/pages/AdminDashboard";
 import DeliveryPortal from "@/pages/DeliveryPortal";
+import DeliveryRegister from "@/pages/DeliveryRegister";
 import { SignInPage, SignUpPage } from "@/pages/AuthPages";
 import { Button } from "@/components/ui/button";
+import CustomerNotificationSync from "@/components/CustomerNotificationSync";
 import { HiluxScrollProvider } from "@/components/HiluxMobileKitchen";
 import NavigationHeader from "@/components/NavigationHeader";
+import SoundUnlockBanner from "@/components/SoundUnlockBanner";
 import SplashScreen from "@/components/SplashScreen";
 import { useRealtimeSync } from "@/lib/useRealtimeSync";
 
@@ -38,6 +41,8 @@ export default function App() {
   return (
     <HiluxScrollProvider>
       <SplashScreen />
+      <SoundUnlockBanner />
+      <CustomerNotificationSync />
       <AnimatePresence mode="wait">
         <motion.div
           key={location.pathname}
@@ -53,6 +58,7 @@ export default function App() {
             <Route path="/orders/:orderId" element={<OrderTrack />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/delivery" element={<DeliveryPortal />} />
+            <Route path="/delivery/register" element={<DeliveryRegister />} />
             <Route path="/sign-in/*" element={<SignInPage />} />
             <Route path="/sign-up/*" element={<SignUpPage />} />
             <Route path="*" element={<NotFound />} />

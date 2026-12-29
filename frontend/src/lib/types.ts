@@ -9,6 +9,7 @@ export type OrderStatus =
   | "preparing"
   | "ready"
   | "out_for_delivery"
+  | "reached_location"
   | "delivered"
   | "rejected"
   | "cancelled";
@@ -99,6 +100,7 @@ export interface Order {
   partner_name: string | null;
   partner_phone?: string | null;
   live_location_url?: string | null;
+  rider_issue_note?: string | null;
   created_at: string;
   updated_at: string;
 }

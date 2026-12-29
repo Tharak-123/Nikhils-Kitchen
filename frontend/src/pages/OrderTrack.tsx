@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  BellRing,
   Bike,
   ExternalLink,
   Gift,
@@ -26,13 +27,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet, apiPatch, ApiError } from "@/lib/api";
 import { BRAND_NAME, KITCHEN_LOCATION_URL, OFFICIAL_UPI_ID } from "@/lib/brand";
-import { fmtDateTime, inr, PAYMENT_LABELS } from "@/lib/format";
+import { useDeliverySync } from "@/lib/deliverySync";
+import { fmtDateTime, inr, PAYMENT_LABELS, STATUS_LABELS } from "@/lib/format";
 import { hapticTap } from "@/lib/haptics";
-import {
-  playDeliveredSound,
-  playOutForDeliverySound,
-  playPreparingSound,
-} from "@/lib/soundEffects";
+import { playCustomerStatusChime } from "@/lib/soundEffects";
 import { waLink, waMessages } from "@/lib/whatsapp";
 import type { KitchenSettings, Order, OrderStatus } from "@/lib/types";
 
@@ -41,6 +39,9 @@ export default function OrderTrack() {
   const { isLoaded, isSignedIn } = useAppAuth();
   const qc = useQueryClient();
   const prevStatusRef = useRef<OrderStatus | null>(null);
+  const prevIssueRef = useRef<string | null>(null);
+  const [pulseKey, setPulseKey] = useState(0);
+  const demoSync = useDeliverySync();
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -55,17 +56,31 @@ export default function OrderTrack() {
     refetchInterval: 5000,
   });
 
-  // Customer status-change sound effects
+  const effectiveStatus: OrderStatus =
+    demoSync?.status ?? order?.status ?? "placed";
+  const effectiveIssue = demoSync?.issueNote || order?.rider_issue_note;
+
+  // Customer status-change & rider quick-issue sound effects + live toasts
   useEffect(() => {
-    if (!order) return;
+    if (!order && !demoSync?.status) return;
     const prev = prevStatusRef.current;
-    prevStatusRef.current = order.status;
-    if (prev && prev !== order.status) {
-      if (order.status === "preparing") playPreparingSound();
-      if (order.status === "out_for_delivery") playOutForDeliverySound();
-      if (order.status === "delivered") playDeliveredSound();
+    prevStatusRef.current = effectiveStatus;
+    if (prev && prev !== effectiveStatus) {
+      playCustomerStatusChime(effectiveStatus);
+      setPulseKey((k) => k + 1);
+      toast.success(`Order update: ${STATUS_LABELS[effectiveStatus]}`);
     }
-  }, [order]);
+  }, [order, demoSync, effectiveStatus]);
+
+  useEffect(() => {
+    if (!effectiveIssue) return;
+    if (prevIssueRef.current && prevIssueRef.current !== effectiveIssue) {
+      toast.info(`Rider Update: ${effectiveIssue}`);
+    } else if (!prevIssueRef.current && demoSync?.issueNote) {
+      toast.info(`Rider Update: ${effectiveIssue}`);
+    }
+    prevIssueRef.current = effectiveIssue;
+  }, [effectiveIssue, demoSync]);
 
   const cancel = useMutation({
     mutationFn: () => apiPatch<Order>(`/orders/${orderId}/status`, { status: "cancelled" }),
@@ -151,13 +166,25 @@ export default function OrderTrack() {
                     </p>
                   </div>
                 </div>
-                <StatusBadge status={order.status} />
+                <StatusBadge status={effectiveStatus} />
               </CardHeader>
               <CardContent className="space-y-6">
-                <OrderTimeline status={order.status} createdAt={order.created_at} etaMinutes={effectiveEta} />
+                <OrderTimeline
+                  status={effectiveStatus}
+                  createdAt={order.created_at}
+                  etaMinutes={effectiveEta}
+                  pulseKey={pulseKey}
+                />
 
-                {/* Prominent WhatsApp Live Delivery Tracking when Out for Delivery */}
-                {order.status === "out_for_delivery" && (
+                {effectiveIssue && (
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-300">
+                    <BellRing className="size-4 shrink-0 text-amber-400" />
+                    <span>Rider Note: {effectiveIssue}</span>
+                  </div>
+                )}
+
+                {/* Prominent WhatsApp Live Delivery Tracking when Out for Delivery or Reached */}
+                {(effectiveStatus === "out_for_delivery" || effectiveStatus === "reached_location") && (
                   <motion.div
                     initial={{ y: 8, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
@@ -192,7 +219,7 @@ export default function OrderTrack() {
                   </motion.div>
                 )}
 
-                {order.partner_name && order.status !== "out_for_delivery" && (
+                {order.partner_name && effectiveStatus !== "out_for_delivery" && effectiveStatus !== "reached_location" && (
                   <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm">
                     <span className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300">
                       <Bike className="size-4" />

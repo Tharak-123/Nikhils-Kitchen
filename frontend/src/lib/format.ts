@@ -23,6 +23,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   preparing: "In the kitchen",
   ready: "Ready to go",
   out_for_delivery: "Out for delivery",
+  reached_location: "Reached location",
   delivered: "Delivered",
   rejected: "Rejected",
   cancelled: "Cancelled",

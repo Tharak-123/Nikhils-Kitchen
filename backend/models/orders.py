@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 ORDER_STATUSES = (
     "placed", "accepted", "preparing", "ready",
-    "out_for_delivery", "delivered", "rejected", "cancelled",
+    "out_for_delivery", "reached_location", "delivered", "rejected", "cancelled",
 )
 
 PORTION_SURCHARGES: dict[str, float] = {
@@ -85,6 +85,7 @@ class Order(BaseModel):
     partner_name: Optional[str] = None
     partner_phone: Optional[str] = None
     live_location_url: Optional[str] = None
+    rider_issue_note: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -101,6 +102,20 @@ class OrderTrackingIn(BaseModel):
     partner_name: Optional[str] = Field(default=None, max_length=120)
     partner_phone: Optional[str] = Field(default=None, max_length=20)
     live_location_url: Optional[str] = Field(default=None, max_length=500)
+
+
+class OrderIssueIn(BaseModel):
+    issue: str = Field(min_length=2, max_length=200)
+
+
+class PartnerRegisterIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(min_length=10, max_length=20)
+    aadhaar_last4: str = Field(default="", max_length=4)
+    aadhaar_redacted: str = "[Aadhaar Redacted]"
+    vehicle_type: Literal["Bike", "Scooter", "EV"] = "Bike"
+    vehicle_reg: str = Field(min_length=4, max_length=32)
+    emergency_contact: str = Field(min_length=10, max_length=20)
 
 
 class OrderPaymentIn(BaseModel):
