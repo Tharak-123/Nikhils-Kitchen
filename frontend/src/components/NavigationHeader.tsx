@@ -69,7 +69,7 @@ export default function NavigationHeader() {
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { isDriving, triggerDrive } = useHiluxScroll();
-  const { activePortal, replayCurrentIntro } = usePortalIntro();
+  const { routePortal, replayCurrentIntro } = usePortalIntro();
 
   const { data: settings } = useQuery({
     queryKey: ["settings"],
@@ -153,7 +153,7 @@ export default function NavigationHeader() {
 
         <div className="ml-auto flex items-center gap-1.5">
           {/* Replay Portal Intro */}
-          {activePortal && (
+          {routePortal && (
             <Button
               type="button"
               variant="ghost"

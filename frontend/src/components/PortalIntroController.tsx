@@ -22,6 +22,7 @@ export type PortalKind = IntroSoundVariant;
 
 interface PortalIntroContextValue {
   activePortal: PortalKind | null;
+  routePortal: PortalKind | null;
   replayCurrentIntro: () => void;
 }
 
@@ -29,7 +30,7 @@ const PortalIntroContext = createContext<PortalIntroContextValue | null>(null);
 
 export function usePortalIntro(): PortalIntroContextValue {
   const ctx = useContext(PortalIntroContext);
-  return ctx ?? { activePortal: null, replayCurrentIntro: () => {} };
+  return ctx ?? { activePortal: null, routePortal: null, replayCurrentIntro: () => {} };
 }
 
 function portalForPath(pathname: string): PortalKind | null {
@@ -407,9 +408,11 @@ export function PortalIntroProvider({ children }: { children: ReactNode }) {
     launchIntro(target, true);
   }, [pathname, launchIntro]);
 
+  const routePortal = useMemo(() => portalForPath(pathname), [pathname]);
+
   const ctxValue = useMemo(
-    () => ({ activePortal, replayCurrentIntro }),
-    [activePortal, replayCurrentIntro],
+    () => ({ activePortal, routePortal, replayCurrentIntro }),
+    [activePortal, routePortal, replayCurrentIntro],
   );
 
   const meta = activePortal ? PORTAL_META[activePortal] : null;
